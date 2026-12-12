@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sedae_budget/entity/entity.dart';
 import 'package:sedae_budget/presentation/page/budget/ledger.view_model.dart';
 import 'package:sedae_budget/presentation/page/compare/peer_stats.view_model.dart';
+import 'package:sedae_budget/presentation/page/login/login.view_model.dart';
 import 'package:sedae_budget/presentation/page/login/session_data.view_model.dart';
 import 'package:sedae_budget/presentation/page/onboarding/profile.view_model.dart';
 
@@ -64,5 +66,39 @@ void main() {
       '/v1/peer/generations': before['/v1/peer/generations']! + 1,
       '/v1/me/profile': before['/v1/me/profile'],
     });
+  });
+
+  // '다시 시도' 신호를 첫 읽기가 끝난 뒤에야 들으면, 읽는 중에 누른 것을 놓쳐 첫 읽기의 실패가 그대로 남는다.
+  test('첫 읽기 중에 누른 다시 시도도 놓치지 않는다', () async {
+    final server = StubServer();
+    await server.seed(profile: noIncomeProfile);
+    final first = server.faults.hold('GET', '/v1/peer/generations');
+    final c = fakeContainer(server: server);
+    // 리포트 화면처럼 계속 본다.
+    final sub = c.listen(generationAvgProvider, (_, _) {});
+    addTearDown(sub.close);
+    await c.read(authProvider.future);
+    await Future<void>.delayed(Duration.zero); // 첫 읽기가 서버 앞에 붙잡힌다
+
+    c.read(monthScreenRetryProvider.notifier).retry();
+    // 다시 읽은 값이 온다. 첫 읽기는 아직 붙잡혀 있다.
+    expect(
+      (await c
+              .read(generationAvgProvider.future)
+              .timeout(const Duration(seconds: 5)))
+          .keys,
+      AgeGroup.values,
+    );
+
+    // 첫 읽기는 실패로 끝난다. 늦게 온 실패가 다시 읽은 값을 덮지 않는다.
+    server.faults.fail(
+      'GET',
+      '/v1/peer/generations',
+      reason: FailureReason.server,
+      times: 1,
+    );
+    first.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(c.read(generationAvgProvider).value?.keys, AgeGroup.values);
   });
 }
