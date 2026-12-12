@@ -201,7 +201,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 4, 22, 14),
       child: Row(
         children: [
-          RoundIconButton(icon: Icons.chevron_left, onTap: context.popOrHome),
+          const ScreenCloseButton(),
           Expanded(
             child: Center(
               child: Text(

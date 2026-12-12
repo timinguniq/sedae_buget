@@ -35,7 +35,7 @@ Future<StubServer> pumpPage(
     transactions: month,
   );
   final container = fakeContainer(server: server);
-  // 페이지의 닫기 버튼과 CDialog가 go_router의 context.pop을 쓰므로 실제 라우터 위에 띄운다.
+  // 페이지의 닫기 버튼(popOrHome)과 CDialog가 go_router를 쓰므로 실제 라우터 위에 띄운다.
   final router = GoRouter(
     initialLocation: '/',
     routes: [

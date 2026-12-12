@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sedae_budget/presentation/page/budget/category_analysis.page.dart';
+import 'package:sedae_budget/presentation/page/budget/category_manage.page.dart';
 import 'package:sedae_budget/presentation/page/budget/transaction_edit.page.dart';
 import 'package:sedae_budget/presentation/page/legal/legal.page.dart';
 import 'package:sedae_budget/presentation/page/legal/legal_content.dart';
@@ -17,6 +18,8 @@ final _pages = <String, (Widget, IconData)>{
   '설정': (const SettingPage(), Icons.chevron_left),
   '프로필 수정': (const ProfileEditPage(), Icons.chevron_left),
   '카테고리 분석': (const CategoryAnalysisPage(), Icons.chevron_left),
+  '카테고리 관리': (const CategoryManagePage(), Icons.chevron_left),
+  '카테고리 편집': (const CategoryManagePage(initialEditing: true), Icons.close),
   '거래 입력': (const TransactionEditPage(), Icons.close),
   '약관': (const LegalPage(initialTab: LegalTab.terms), Icons.chevron_left),
 };

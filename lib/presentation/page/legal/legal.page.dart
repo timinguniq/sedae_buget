@@ -41,25 +41,7 @@ class _LegalPageState extends ConsumerState<LegalPage> {
       child: Column(
         children: [
           // 헤더: 설정 화면과 같은 ‹ 원형 버튼 + "약관 및 정책" 800·20
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 4, 22, 14),
-            child: Row(
-              children: [
-                RoundIconButton(
-                  icon: Icons.chevron_left,
-                  onTap: context.popOrHome,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '약관 및 정책',
-                  style: context.typo.pageTitle.copyWith(
-                    fontSize: 20,
-                    color: colors.text,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const ScreenHeader(title: '약관 및 정책', bottom: 14),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
             child: _SegmentedTabs(

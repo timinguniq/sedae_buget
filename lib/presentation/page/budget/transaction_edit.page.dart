@@ -112,10 +112,7 @@ class _State extends ConsumerState<TransactionEditPage> {
                   children: [
                     Row(
                       children: [
-                        RoundIconButton(
-                          icon: Icons.close,
-                          onTap: context.popOrHome,
-                        ),
+                        const ScreenCloseButton(icon: Icons.close),
                         Expanded(
                           child: Text(
                             '${_draft.type == TransactionType.income ? '수입' : '지출'} ${_draft.isEdit ? '수정' : '입력'}',
