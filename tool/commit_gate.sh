@@ -23,11 +23,10 @@ cd "$root"
 LOCAL_INPUTS=(
   ".dart_tool/package_config.json"
   ".dart_tool/package_graph.json"
-  ".env"
 )
 for f in "${LOCAL_INPUTS[@]}"; do
   [ -f "$f" ] ||
-    fail "필수 로컬 파일이 없습니다: $f (.dart_tool → 'flutter pub get', .env → docs/harness.md 참고)"
+    fail "필수 로컬 파일이 없습니다: $f ('flutter pub get'을 실행하세요)"
 done
 
 snapshot="$(mktemp -d "${TMPDIR:-/tmp}/commit_gate.XXXXXX")"

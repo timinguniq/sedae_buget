@@ -20,12 +20,11 @@ Git 로컬 설정과 gitignore된 파일은 clone으로 전달되지 않는다. 
 
 ```bash
 flutter pub get                                  # .dart_tool/ 생성
-touch .env                                       # 실제 값이 있으면 그 파일을 둔다(커밋 금지)
 chmod +x tool/commit_gate.sh tool/agent_pre_commit.py .githooks/pre-commit
 git config --local core.hooksPath .githooks
 ```
 
-- `core.hooksPath`는 저장소 단위 설정이라 연결된 worktree에도 적용된다. 다만 worktree마다 `flutter pub get`과 `.env`는 따로 필요하다.
+- `core.hooksPath`는 저장소 단위 설정이라 연결된 worktree에도 적용된다. 다만 worktree마다 `flutter pub get`은 따로 필요하다.
 - 이미 다른 `core.hooksPath`를 쓰고 있다면 덮어쓰지 말고, 그 경로의 `pre-commit`에서 `tool/commit_gate.sh`를 호출하도록 병합한다.
 - Codex는 프로젝트 훅을 **신뢰 승인 후에만** 실행한다. 프로젝트를 신뢰한 뒤 Codex에서 `/hooks`로 `.codex/hooks.json`의 훅을 검토·승인한다. 훅 내용이 바뀌면 다시 승인해야 한다. Claude Code는 별도 승인 없이 적용된다.
 
@@ -35,7 +34,7 @@ git config --local core.hooksPath .githooks
 
 | 검사 | 명령 | 정책 |
 |---|---|---|
-| 필수 도구·입력 | `git`, `flutter`, `dart`, `.dart_tool/package_config.json`, `.dart_tool/package_graph.json`, `.env` 존재 확인 | 하나라도 없으면 이유를 표시하고 차단 |
+| 필수 도구·입력 | `git`, `flutter`, `dart`, `.dart_tool/package_config.json`, `.dart_tool/package_graph.json` 존재 확인 | 하나라도 없으면 이유를 표시하고 차단 |
 | 포맷 | `dart format --output=none --set-exit-if-changed lib test` | `dart format` 기본 설정(80열)과 다른 파일이 하나라도 있으면 차단. 어긋난 파일을 `Changed <경로>`로 출력 |
 | 정적 분석 | `flutter analyze --no-pub --no-fatal-infos` | **오류·경고 차단.** 정보는 허용 |
 | 테스트 | `flutter test --no-pub` | 실패·실행 오류·테스트 0개 모두 차단 |
@@ -49,7 +48,7 @@ git config --local core.hooksPath .githooks
 - stage하지 않은 수정, 미추적 파일 → 커밋에 들어가지 않으므로 검사하지 않는다. 반대로 새 파일을 `git add`하지 않아 커밋 내용만으로는 깨지는 경우는 차단된다.
 - `git commit -a`, `git commit <경로>` → Git이 넘겨주는 임시 인덱스(`GIT_INDEX_FILE`)를 그대로 따른다.
 - 첫 커밋(`HEAD` 없음), 일반 커밋, CI 모두 **항상 스냅샷 전체**를 검사한다. 변경 파일만 골라 검사하지 않으므로 비교 기준 커밋이 필요 없다. CI의 깨끗한 체크아웃에서는 인덱스가 체크아웃한 커밋과 같다.
-- 인덱스에 없지만 검사에 필요한 로컬 입력(위 표의 `.dart_tool` 2개 파일과 `.env`)만 스냅샷에 복사한다. 목록은 `tool/commit_gate.sh`의 `LOCAL_INPUTS`다. gitignore된 빌드 입력이 새로 생기면 여기에 추가한다.
+- 인덱스에 없지만 검사에 필요한 로컬 입력(위 표의 `.dart_tool` 2개 파일)만 스냅샷에 복사한다. 목록은 `tool/commit_gate.sh`의 `LOCAL_INPUTS`다. gitignore된 빌드 입력이 새로 생기면 여기에 추가한다.
 
 ### Git 훅
 
@@ -99,7 +98,7 @@ Claude Code는 `if: "Bash(git *)"`로 git 명령에만 어댑터를 실행하고
 
 ## CI
 
-`.github/workflows/ci.yml`이 PR과 `main` push에서 실행된다: `flutter pub get` → 빈 `.env` 생성 → 하네스 테스트 → `bash tool/commit_gate.sh`. 로컬 훅과 **같은 게이트**를 호출하므로 검사 명령이 두 곳에서 어긋나지 않는다.
+`.github/workflows/ci.yml`이 PR과 `main` push에서 실행된다: `flutter pub get` → 하네스 테스트 → `bash tool/commit_gate.sh`. 로컬 훅과 **같은 게이트**를 호출하므로 검사 명령이 두 곳에서 어긋나지 않는다.
 
 - 실패를 무시하는 설정(`continue-on-error`, `|| true`)을 두지 않는다.
 - Flutter 버전은 워크플로의 `flutter-version`에 고정한다. 로컬 SDK를 올리면 함께 올린다.
@@ -123,7 +122,6 @@ bash tool/commit_gate.sh                                      # 현재 인덱스
 | `flutter를 찾을 수 없습니다` | Flutter SDK 설치·PATH 확인. IDE에서 커밋한다면 IDE의 PATH도 확인 |
 | `dart를 찾을 수 없습니다` | Flutter SDK의 `bin` 디렉터리(`dart`도 들어 있다)를 PATH에 추가 |
 | `필수 로컬 파일이 없습니다: .dart_tool/…` | `flutter pub get` |
-| `필수 로컬 파일이 없습니다: .env` | `.env`를 준비(값이 없으면 `touch .env`) |
 | `포맷 실패` | 출력의 `Changed <경로>` 줄이 어긋난 파일이다. `dart format lib test`로 맞춘 뒤 `git add`로 다시 stage |
 | `정적 분석 실패` | 출력의 `error •`·`warning •` 줄을 고친다. 작업 디렉터리에서 고쳤다면 `git add`로 다시 stage |
 | `테스트 실패` | 출력의 `[E]` 테스트를 고친다. 로컬에서는 통과하는데 게이트에서만 실패하면 `git add`하지 않은 파일이 있는지 확인 |

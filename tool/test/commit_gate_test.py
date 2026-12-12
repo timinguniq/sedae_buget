@@ -103,7 +103,7 @@ class CommitGateTest(HarnessTestCase):
         self.assertIn("dart를 찾을 수 없습니다", result.stderr)
 
     def test_missing_local_input_blocks_with_reason(self):
-        for relative in [".dart_tool/package_config.json", ".dart_tool/package_graph.json", ".env"]:
+        for relative in [".dart_tool/package_config.json", ".dart_tool/package_graph.json"]:
             with self.subTest(relative):
                 self.write_local_inputs(self.repo)
                 (self.repo / relative).unlink()

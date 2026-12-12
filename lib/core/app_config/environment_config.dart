@@ -1,7 +1,3 @@
-import 'package:sedae_budget/core/util/logger/custom_logger.dart';
-
-final _logger = CustomLogger.create(tag: 'AppEnvironment');
-
 /// 앱이 붙는 서버 환경. local은 서버 대신 앱 안의 Stub이 답한다.
 enum AppEnvironment {
   local(''),
@@ -19,13 +15,15 @@ enum AppEnvironment {
   static AppEnvironment get current =>
       parse(const String.fromEnvironment('env'));
 
-  /// 환경 이름을 읽는다. 비었거나 모르는 이름이면 local.
+  /// 환경 이름을 읽는다. 비었으면 local이고, 모르는 이름이면 [StateError]로 멈춘다
+  /// (잘못 적은 이름으로 Stub이 뜨는 대신 시작할 때 드러나게).
   static AppEnvironment parse(String name) {
     if (name.isEmpty) return local;
     for (final env in values) {
       if (env.name == name) return env;
     }
-    _logger.e("Unknown env '$name'");
-    return local;
+    throw StateError(
+      "env='$name'은 모르는 환경이에요. ${values.map((e) => e.name).join('·')} 중 하나로 지정해 주세요.",
+    );
   }
 }
