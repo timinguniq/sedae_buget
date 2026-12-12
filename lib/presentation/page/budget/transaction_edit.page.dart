@@ -15,13 +15,10 @@ class TransactionEditPage extends ConsumerStatefulWidget {
   ConsumerState<TransactionEditPage> createState() => _State();
 }
 
-class _State extends ConsumerState<TransactionEditPage> {
+class _State extends ConsumerState<TransactionEditPage> with UserActionRunner {
   /// 입력 규칙은 draft가 가진다. 화면은 탭·입력을 draft 연산으로 옮기기만 한다.
   late TransactionDraft _draft;
   late final TextEditingController _memo;
-
-  /// 저장·삭제 응답을 기다리는 중이면 true. 그 사이 다시 눌러 두 번 보내지 않는다.
-  bool _busy = false;
 
   @override
   void initState() {
@@ -53,29 +50,11 @@ class _State extends ConsumerState<TransactionEditPage> {
     UserAction.delete,
   );
 
+  /// 성공이면 화면을 닫고, 실패면 입력을 둔 채 문구만 보여준다.
   Future<void> _send(
     Future<Result<Transaction>> Function() request,
     UserAction action,
-  ) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    final res = await request();
-    if (mounted) setState(() => _busy = false);
-    _closeOr(res, action);
-  }
-
-  /// 성공이면 화면을 닫고, 실패면 입력을 둔 채 문구만 보여준다.
-  void _closeOr(Result<Transaction> res, UserAction action) {
-    if (!mounted) return;
-    final error = res.failureOrNull;
-    if (error == null) {
-      context.popOrHome();
-      return;
-    }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(failureMessage(action, error))));
-  }
+  ) => runAction(action, request, onSuccess: (_) => context.popOrHome());
 
   /// 방금 만든 카테고리를 바로 선택한다(이 지출을 분류하려고 만든 것이므로).
   Future<void> _addCategory() async {
@@ -233,7 +212,7 @@ class _State extends ConsumerState<TransactionEditPage> {
                       width: double.infinity,
                       child: FilledButton(
                         key: const Key('save-button'),
-                        onPressed: _busy ? null : _save,
+                        onPressed: busy ? null : _save,
                         child: const Text('저장하기'),
                       ),
                     ),

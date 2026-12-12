@@ -4,6 +4,7 @@ import 'package:sedae_budget/entity/entity.dart';
 import 'package:sedae_budget/presentation/page/budget/ledger.view_model.dart';
 import 'package:sedae_budget/presentation/page/budget/widget/category_name_length_limit.dart';
 import 'package:sedae_budget/presentation/widget/common/failure_message.dart';
+import 'package:sedae_budget/presentation/widget/common/user_action_runner.dart';
 import 'package:sedae_budget/theme/theme.dart';
 
 /// 카테고리 추가·수정 바텀시트. [existing]이 null이면 추가.
@@ -27,13 +28,13 @@ class CategoryEditSheet extends ConsumerStatefulWidget {
   ConsumerState<CategoryEditSheet> createState() => _CategoryEditSheetState();
 }
 
-class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet> {
+class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet>
+    with UserActionRunner {
   late final TextEditingController _name;
 
   /// 시트가 열려 있는 동안 초안은 하나다. 다시 저장해도 같은 카테고리로 보낸다.
   late CategoryDraft _draft;
   String? _error;
-  bool _saving = false;
 
   bool get _isEdit => _draft.isEdit;
 
@@ -54,20 +55,15 @@ class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet> {
     super.dispose();
   }
 
+  /// 실패 문구는 스낵바가 아니라 시트 안에 보인다.
   Future<void> _submit() async {
-    if (!_draft.canSave || _saving) return;
-    setState(() => _saving = true);
-    final res = await ref.read(customCategoriesProvider.notifier).save(_draft);
-    if (!mounted) return;
-    final error = res.failureOrNull;
-    if (error != null) {
-      setState(() {
-        _error = failureMessage(UserAction.save, error);
-        _saving = false;
-      });
-      return;
-    }
-    Navigator.of(context).pop((res as Success<CustomCategory>).data);
+    if (!_draft.canSave) return;
+    await runAction(
+      UserAction.save,
+      () => ref.read(customCategoriesProvider.notifier).save(_draft),
+      onSuccess: (saved) => Navigator.of(context).pop(saved),
+      onFailure: (message) => setState(() => _error = message),
+    );
   }
 
   @override
@@ -185,7 +181,7 @@ class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   key: const Key('category-submit-button'),
-                  onPressed: !_draft.canSave || _saving ? null : _submit,
+                  onPressed: !_draft.canSave || busy ? null : _submit,
                   child: Text(_isEdit ? '저장하기' : '추가하기'),
                 ),
               ),

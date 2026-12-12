@@ -167,6 +167,24 @@ void main() {
     expect(find.text('반려식물'), findsNothing);
   });
 
+  // 이전에는 삭제 응답을 기다리는 동안 다시 지우면 삭제를 또 보냈다.
+  testWidgets('삭제 응답을 기다리는 동안 다시 지워도 한 번만 보낸다', (tester) async {
+    final server = await pumpPage(tester, editing: true);
+    final reply = server.faults.hold('DELETE', '/v1/categories');
+
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const Key('category-delete-c1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('삭제'));
+      await tester.pumpAndSettle();
+    }
+
+    reply.complete();
+    await tester.settle();
+    expect(server.faults.count('DELETE', '/v1/categories'), 1);
+    expect(await _onServer(tester, server), isEmpty);
+  });
+
   testWidgets('추가 버튼 → 시트에서 이름 입력 후 저장하면 서버에 올라간다', (tester) async {
     final server = await pumpPage(tester, customs: const []);
 

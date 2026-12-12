@@ -18,7 +18,8 @@ class CategoryManagePage extends ConsumerStatefulWidget {
   ConsumerState<CategoryManagePage> createState() => _CategoryManagePageState();
 }
 
-class _CategoryManagePageState extends ConsumerState<CategoryManagePage> {
+class _CategoryManagePageState extends ConsumerState<CategoryManagePage>
+    with UserActionRunner {
   late bool _editing = widget.initialEditing;
 
   Future<void> _confirmDelete(CustomCategory category) async {
@@ -40,15 +41,10 @@ class _CategoryManagePageState extends ConsumerState<CategoryManagePage> {
       ),
     );
     if (ok != true || !mounted) return;
-    final error =
-        (await ref.read(customCategoriesProvider.notifier).remove(category))
-            .failureOrNull;
-    if (!mounted) return;
-    if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failureMessage(UserAction.delete, error))),
-      );
-    }
+    await runAction(
+      UserAction.delete,
+      () => ref.read(customCategoriesProvider.notifier).remove(category),
+    );
   }
 
   @override

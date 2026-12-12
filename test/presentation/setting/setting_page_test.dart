@@ -139,4 +139,31 @@ void main() {
     expect(find.byType(LogoutButton), findsOneWidget);
     expect(container.read(authProvider).value?.provider, AuthProvider.naver);
   });
+
+  // 이전에는 로그아웃 응답을 기다리는 동안 다시 누르면 로그아웃을 또 실행해, 첫 응답을 기다리지 않고 로그아웃됐다.
+  testWidgets('로그아웃 응답을 기다리는 동안 다시 눌러도 한 번만 실행한다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final server = await tester.seedServer(provider: AuthProvider.naver);
+    final reply = server.faults.hold('POST', '/v1/auth/logout');
+    final container = fakeContainer(
+      server: server,
+      themeModeStore: await fakeThemeModeStore(),
+    );
+    await tester.pumpWidget(app(container));
+    await tester.settle();
+
+    await tester.tap(find.text('로그아웃'));
+    await tester.pump();
+    await tester.tap(find.text('로그아웃'));
+    await tester.pump();
+    // 첫 로그아웃이 서버 응답을 기다리는 중이다.
+    expect(container.read(authProvider).value?.provider, AuthProvider.naver);
+
+    reply.complete();
+    await tester.settle();
+    expect(container.read(authProvider).value, isNull);
+    expect(server.faults.count('POST', '/v1/auth/logout'), 1);
+  });
 }
