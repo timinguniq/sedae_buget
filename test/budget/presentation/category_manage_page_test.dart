@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sedae_budget/entity/entity.dart';
@@ -35,7 +34,7 @@ Future<StubServer> pumpPage(
     transactions: month,
   );
   final container = fakeContainer(server: server);
-  // 페이지의 닫기 버튼과 CDialog가 go_router의 context.pop을 쓰므로 실제 라우터 위에 띄운다.
+  // 페이지의 닫기 버튼(popOrHome)과 CDialog가 go_router를 쓰므로 실제 라우터 위에 띄운다.
   final router = GoRouter(
     initialLocation: '/',
     routes: [
@@ -79,22 +78,6 @@ Future<void> _openAddSheet(WidgetTester tester) async {
 
 TextEditingController _nameController(WidgetTester tester) =>
     tester.widget<TextField>(_nameField).controller!;
-
-/// 키보드(IME)가 이름 칸에 [text]를 보낸다. [composing]은 조합 중(한글 등)인 범위.
-Future<void> _imeSends(
-  WidgetTester tester,
-  String text, {
-  TextRange composing = TextRange.empty,
-}) async {
-  tester.testTextInput.updateEditingValue(
-    TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-      composing: composing,
-    ),
-  );
-  await tester.pump();
-}
 
 void main() {
   testWidgets('view mode: 안내 카드 + 기본 19개 + 내 카테고리, 편집 링크로 편집 모드 전환', (
@@ -184,6 +167,60 @@ void main() {
     expect(find.text('반려식물'), findsNothing);
   });
 
+  // 이전에는 삭제 응답을 기다리는 동안 다시 지우면 삭제를 또 보냈다.
+  testWidgets('삭제 응답을 기다리는 동안 다시 지워도 한 번만 보낸다', (tester) async {
+    final server = await pumpPage(tester, editing: true);
+    final reply = server.faults.hold('DELETE', '/v1/categories');
+
+    await tester.tap(find.byKey(const Key('category-delete-c1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제'));
+    await tester.pumpAndSettle();
+    // 다시 눌러도 확인창이 열리지 않는다.
+    await tester.tap(find.byKey(const Key('category-delete-c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('카테고리를 지울까요?'), findsNothing);
+
+    reply.complete();
+    await tester.settle();
+    expect(server.faults.count('DELETE', '/v1/categories'), 1);
+    expect(await _onServer(tester, server), isEmpty);
+  });
+
+  // 이전에는 다른 카테고리의 확인창이 열렸고, '삭제'를 눌러도 확인창만 닫히고 지우지 않았다.
+  testWidgets('삭제 응답을 기다리는 동안 다른 카테고리의 삭제는 확인창을 열지 않는다', (tester) async {
+    const hobby = CustomCategory(
+      id: 'c2',
+      name: '취미',
+      base: BudgetCategory.etc,
+    );
+    final server = await pumpPage(
+      tester,
+      editing: true,
+      customs: const [_pet, hobby],
+    );
+    final reply = server.faults.hold('DELETE', '/v1/categories');
+
+    await tester.tap(find.byKey(const Key('category-delete-c1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('category-delete-c2')));
+    await tester.pumpAndSettle();
+    expect(find.text('카테고리를 지울까요?'), findsNothing);
+
+    reply.complete();
+    await tester.settle();
+    expect(find.text('반려식물'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('category-delete-c2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제'));
+    await tester.settle();
+    expect(await _onServer(tester, server), isEmpty);
+  });
+
   testWidgets('추가 버튼 → 시트에서 이름 입력 후 저장하면 서버에 올라간다', (tester) async {
     final server = await pumpPage(tester, customs: const []);
 
@@ -257,129 +294,15 @@ void main() {
     expect((await _onServer(tester, server)).single.name, '가' * 10);
   });
 
-  // 입력 제한은 LengthLimitingTextInputFormatter와 같게 막고, 글자 수만 CategoryName으로 센다.
-  // 이전에는 넘치는 입력을 통째로 거절해 붙여넣기가 아무것도 넣지 않았다.
-  testWidgets(
-    '10자가 넘는 이름을 붙여 넣으면 앞 10자만 들어간다',
-    (tester) async {
-      await _openAddSheet(tester);
-      await tester.enterText(_nameField, '가나다라마바사아자차카타');
-      await tester.pump();
-      expect(_nameController(tester).text, '가나다라마바사아자차');
-      expect(find.text('10 / 10'), findsOneWidget);
-
-      // 앞 공백은 글자 수에 넣지 않으므로 공백 뒤로 10자가 들어간다.
-      await tester.enterText(_nameField, '');
-      await tester.enterText(_nameField, '  가나다라마바사아자차카타');
-      await tester.pump();
-      expect(_nameController(tester).text, '  가나다라마바사아자차');
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-    }),
-  );
-
-  // 고른 글자를 바꾸는 입력은 꽉 찬 칸에서도 받고 10자로 자른다(LengthLimitingTextInputFormatter와 같다).
-  testWidgets('꽉 찬 이름에서 고른 글자 위에 더 긴 글을 붙여 넣으면 앞 10자만 남는다', (tester) async {
+  // 이름 칸은 CategoryNameLengthLimit으로 막는다. 막는 규칙(플랫폼별·조합 중·지우기)은
+  // test/presentation/budget/category_name_length_limit_test.dart가 본다.
+  testWidgets('10자가 넘는 이름을 붙여 넣으면 앞 10자만 들어간다', (tester) async {
     await _openAddSheet(tester);
-    await tester.enterText(_nameField, '가나다라마바사아자차');
-    await tester.pump();
-    _nameController(tester).selection = const TextSelection(
-      baseOffset: 0,
-      extentOffset: 1,
-    ); // '가'를 고른다
-    await tester.pump();
-
-    tester.testTextInput.updateEditingValue(
-      const TextEditingValue(
-        text: 'XY나다라마바사아자차',
-        selection: TextSelection.collapsed(offset: 2),
-      ),
-    );
-    await tester.pump();
-    expect(_nameController(tester).text, 'XY나다라마바사아자');
-  });
-
-  // 이전에는 넘친 값에서 지우는 입력도 그 전 값으로 되돌려 지울 수 없었다.
-  testWidgets('이미 넘친 이름에서도 지울 수 있다', (tester) async {
-    await _openAddSheet(tester);
-    _nameController(tester).value = TextEditingValue(
-      text: '가' * 12,
-      selection: const TextSelection.collapsed(offset: 12),
-    ); // 입력 제한을 거치지 않은 값
-    await tester.pump();
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await tester.pump();
-    expect(_nameController(tester).text, '가' * 10); // 11자로 지운 뒤 10자로 자른다
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace); // 꽉 찬 이름에서도 지운다
-    await tester.pump();
-    expect(_nameController(tester).text, '가' * 9);
-  });
-
-  // 꽉 찬 칸에 끼워 넣은 글자가 끝 글자를 밀어내지 않는다(LengthLimitingTextInputFormatter와 같다).
-  testWidgets('꽉 찬 이름 가운데에 글자를 넣으면 받지 않는다', (tester) async {
-    await _openAddSheet(tester);
-    await tester.enterText(_nameField, '가나다라마바사아자차');
-    await tester.pump();
-
-    tester.testTextInput.updateEditingValue(
-      const TextEditingValue(
-        text: '가나다라마X바사아자차',
-        selection: TextSelection.collapsed(offset: 6),
-      ),
-    );
+    await tester.enterText(_nameField, '가나다라마바사아자차카타');
     await tester.pump();
     expect(_nameController(tester).text, '가나다라마바사아자차');
+    expect(find.text('10 / 10'), findsOneWidget);
   });
-
-  // iOS·macOS·웹은 조합(한글 등)이 끝난 뒤에 자른다(Flutter 기본). 이전에는 10자째를 조합하는 중에 친 다음 글자를
-  // 거절해, 그 자음이 10자째의 받침으로 붙었다.
-  testWidgets('iOS: 조합 중에는 넘쳐도 받고, 조합이 끝나면 10자로 자른다', (tester) async {
-    await _openAddSheet(tester);
-    final nine = '가' * 9;
-    await _imeSends(
-      tester,
-      '$nine간',
-      composing: const TextRange(start: 9, end: 10),
-    ); // 10자째 조합 중
-    await _imeSends(
-      tester,
-      '$nine가나',
-      composing: const TextRange(start: 10, end: 11),
-    ); // 'ㅏ' → '가나'
-    expect(_nameController(tester).text, '$nine가나');
-
-    await _imeSends(tester, '$nine가나'); // 조합이 끝났다
-    expect(_nameController(tester).text, '$nine가');
-
-    // 꽉 찬 칸에서는 새 조합을 시작하지 않는다.
-    await _imeSends(
-      tester,
-      '$nine가ㄴ',
-      composing: const TextRange(start: 10, end: 11),
-    );
-    expect(_nameController(tester).text, '$nine가');
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
-
-  // Android는 조합을 IME가 맡으므로 조합 중이어도 바로 자른다(Flutter 기본, 이전 동작).
-  testWidgets('Android: 조합 중이어도 넘치면 바로 자른다', (tester) async {
-    await _openAddSheet(tester);
-    final nine = '가' * 9;
-    await _imeSends(tester, nine);
-    await _imeSends(
-      tester,
-      '$nineにほ',
-      composing: const TextRange(start: 9, end: 11),
-    );
-    expect(_nameController(tester).value.text, '$nineに');
-    expect(
-      _nameController(tester).value.composing,
-      const TextRange(start: 9, end: 10),
-    );
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   // 서버는 저장했는데 응답을 잃었다. 다시 누르면 같은 카테고리로 저장돼 이름이 겹친다고 막히지 않는다.
   testWidgets('응답을 잃은 뒤 다시 누르면 카테고리 하나로 저장하고 닫힌다', (tester) async {
@@ -420,7 +343,15 @@ void main() {
     await tester.tap(find.byKey(const Key('category-submit-button')));
     await tester.settle();
 
-    expect(find.text('저장하지 못했어요. 이미 있는 이름입니다: 반려식물'), findsOneWidget);
+    // 스낵바가 아니라 시트 안에 보인다.
+    expect(
+      find.descendant(
+        of: find.byType(CategoryEditSheet),
+        matching: find.text('저장하지 못했어요. 이미 있는 이름입니다: 반려식물'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.byType(CategoryEditSheet), findsOneWidget);
   });
 

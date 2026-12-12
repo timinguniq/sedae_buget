@@ -16,25 +16,13 @@ class LoginPage extends ConsumerStatefulWidget {
   ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends ConsumerState<LoginPage> {
-  /// 로그인 응답을 기다리는 중이면 true. 그 사이 다시 눌러 두 번 보내지 않는다.
-  bool _busy = false;
-
-  Future<void> _signIn(AuthProvider p) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    final res = await ref.read(authProvider.notifier).signIn(p);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    // 전역 가드(refreshListenable)가 로그인 성공 후 온보딩/홈으로 라우팅한다.
-    // 실패하면 로그인 화면에 머무므로, 이유만 알려준다.
-    final error = res.failureOrNull;
-    if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failureMessage(UserAction.signIn, error))),
-      );
-    }
-  }
+class _LoginPageState extends ConsumerState<LoginPage> with UserActionRunner {
+  // 전역 가드(refreshListenable)가 로그인 성공 후 온보딩/홈으로 라우팅한다.
+  // 실패하면 로그인 화면에 머무므로, 이유만 알려준다.
+  Future<void> _signIn(AuthProvider p) => runAction(
+    UserAction.signIn,
+    () => ref.read(authProvider.notifier).signIn(p),
+  );
 
   @override
   Widget build(BuildContext context) {

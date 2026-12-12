@@ -9,7 +9,7 @@ import 'package:sedae_budget/core/app_config/remote_config.dart';
 import 'package:sedae_budget/entity/entity.dart';
 import 'package:sedae_budget/presentation/page/initial/splash.page.dart';
 import 'package:sedae_budget/presentation/page/login/login.view_model.dart';
-import 'package:sedae_budget/presentation/page/onboarding/onboarding_flow.view_model.dart';
+import 'package:sedae_budget/presentation/page/onboarding/profile.view_model.dart';
 import 'package:sedae_budget/presentation/route/custom_route.dart';
 import 'package:sedae_budget/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -161,22 +161,17 @@ void main() {
   // 점검 중이면 세션·광고로 넘어가지 않고, 확인하면 앱을 끝낸다.
   testWidgets('점검 중이면 스플래시에서 안내하고, 확인하면 이동 없이 앱을 끝낸다', (t) async {
     var exited = 0;
-    final maintenance = AppInitialInfo(
-      android: const AppVersion(
+    const maintenance = AppInitialInfo(
+      android: AppVersion(
         releaseVersion: 1,
         minimumAvailableVersion: 1,
         link: 'a',
       ),
-      ios: const AppVersion(
-        releaseVersion: 1,
-        minimumAvailableVersion: 1,
-        link: 'i',
-      ),
+      ios: AppVersion(releaseVersion: 1, minimumAvailableVersion: 1, link: 'i'),
       serviceStatus: AppServiceStatus(
         available: false,
         noticeTitle: '점검 중이에요',
         noticeContent: '곧 돌아올게요',
-        expectedTimeToBeAvailable: DateTime(2026, 9, 24, 23),
       ),
     );
     await boot(

@@ -33,10 +33,20 @@ class ServerFaults extends Interceptor {
 
   final _lostResponses = <_Failure>[];
 
+  /// [method] [path]로 가는 요청은 서버가 처리하지만, 그 성공 응답을 [times]번 앱이 읽을 수 없게 바꾼다
+  /// (서버는 저장했는데 응답 본문에 필수 필드가 빠진 상황. 상태코드는 2xx 그대로다).
+  void garbleResponse(String method, String path, {int times = 1}) =>
+      _garbledResponses.add(
+        _Failure(method, path, FailureReason.server, times, ''),
+      );
+
+  final _garbledResponses = <_Failure>[];
+
   /// 걸어 둔 실패를 모두 푼다.
   void heal() {
     _failures.clear();
     _lostResponses.clear();
+    _garbledResponses.clear();
   }
 
   /// [method] [path]로 가는 요청을 돌려준 [Completer]가 끝날 때까지 붙잡는다(한 번).
@@ -84,6 +94,13 @@ class ServerFaults extends Interceptor {
       if (lost.used()) _lostResponses.remove(lost);
       handler.reject(lost.toException(o), true);
       return;
+    }
+    final garbled = _garbledResponses
+        .where((f) => f.matches(o.method, o.path))
+        .firstOrNull;
+    if (garbled != null) {
+      if (garbled.used()) _garbledResponses.remove(garbled);
+      response.data = const <String, dynamic>{}; // 필수 필드가 모두 빠진 본문
     }
     handler.next(response);
   }

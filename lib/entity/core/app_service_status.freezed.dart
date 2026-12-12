@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppServiceStatus {
 
- bool get available; String get noticeTitle; String get noticeContent; DateTime get expectedTimeToBeAvailable;
+ bool get available; String get noticeTitle; String get noticeContent;
 /// Create a copy of AppServiceStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $AppServiceStatusCopyWith<AppServiceStatus> get copyWith => _$AppServiceStatusCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppServiceStatus&&(identical(other.available, available) || other.available == available)&&(identical(other.noticeTitle, noticeTitle) || other.noticeTitle == noticeTitle)&&(identical(other.noticeContent, noticeContent) || other.noticeContent == noticeContent)&&(identical(other.expectedTimeToBeAvailable, expectedTimeToBeAvailable) || other.expectedTimeToBeAvailable == expectedTimeToBeAvailable));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppServiceStatus&&(identical(other.available, available) || other.available == available)&&(identical(other.noticeTitle, noticeTitle) || other.noticeTitle == noticeTitle)&&(identical(other.noticeContent, noticeContent) || other.noticeContent == noticeContent));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,available,noticeTitle,noticeContent,expectedTimeToBeAvailable);
+int get hashCode => Object.hash(runtimeType,available,noticeTitle,noticeContent);
 
 @override
 String toString() {
-  return 'AppServiceStatus(available: $available, noticeTitle: $noticeTitle, noticeContent: $noticeContent, expectedTimeToBeAvailable: $expectedTimeToBeAvailable)';
+  return 'AppServiceStatus(available: $available, noticeTitle: $noticeTitle, noticeContent: $noticeContent)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $AppServiceStatusCopyWith<$Res>  {
   factory $AppServiceStatusCopyWith(AppServiceStatus value, $Res Function(AppServiceStatus) _then) = _$AppServiceStatusCopyWithImpl;
 @useResult
 $Res call({
- bool available, String noticeTitle, String noticeContent, DateTime expectedTimeToBeAvailable
+ bool available, String noticeTitle, String noticeContent
 });
 
 
@@ -62,13 +62,12 @@ class _$AppServiceStatusCopyWithImpl<$Res>
 
 /// Create a copy of AppServiceStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? available = null,Object? noticeTitle = null,Object? noticeContent = null,Object? expectedTimeToBeAvailable = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? available = null,Object? noticeTitle = null,Object? noticeContent = null,}) {
   return _then(_self.copyWith(
 available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
 as bool,noticeTitle: null == noticeTitle ? _self.noticeTitle : noticeTitle // ignore: cast_nullable_to_non_nullable
 as String,noticeContent: null == noticeContent ? _self.noticeContent : noticeContent // ignore: cast_nullable_to_non_nullable
-as String,expectedTimeToBeAvailable: null == expectedTimeToBeAvailable ? _self.expectedTimeToBeAvailable : expectedTimeToBeAvailable // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as String,
   ));
 }
 
@@ -153,10 +152,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool available,  String noticeTitle,  String noticeContent,  DateTime expectedTimeToBeAvailable)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool available,  String noticeTitle,  String noticeContent)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppServiceStatus() when $default != null:
-return $default(_that.available,_that.noticeTitle,_that.noticeContent,_that.expectedTimeToBeAvailable);case _:
+return $default(_that.available,_that.noticeTitle,_that.noticeContent);case _:
   return orElse();
 
 }
@@ -174,10 +173,10 @@ return $default(_that.available,_that.noticeTitle,_that.noticeContent,_that.expe
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool available,  String noticeTitle,  String noticeContent,  DateTime expectedTimeToBeAvailable)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool available,  String noticeTitle,  String noticeContent)  $default,) {final _that = this;
 switch (_that) {
 case _AppServiceStatus():
-return $default(_that.available,_that.noticeTitle,_that.noticeContent,_that.expectedTimeToBeAvailable);case _:
+return $default(_that.available,_that.noticeTitle,_that.noticeContent);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -194,10 +193,10 @@ return $default(_that.available,_that.noticeTitle,_that.noticeContent,_that.expe
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool available,  String noticeTitle,  String noticeContent,  DateTime expectedTimeToBeAvailable)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool available,  String noticeTitle,  String noticeContent)?  $default,) {final _that = this;
 switch (_that) {
 case _AppServiceStatus() when $default != null:
-return $default(_that.available,_that.noticeTitle,_that.noticeContent,_that.expectedTimeToBeAvailable);case _:
+return $default(_that.available,_that.noticeTitle,_that.noticeContent);case _:
   return null;
 
 }
@@ -209,13 +208,12 @@ return $default(_that.available,_that.noticeTitle,_that.noticeContent,_that.expe
 
 
 class _AppServiceStatus implements AppServiceStatus {
-  const _AppServiceStatus({required this.available, required this.noticeTitle, required this.noticeContent, required this.expectedTimeToBeAvailable});
+  const _AppServiceStatus({required this.available, required this.noticeTitle, required this.noticeContent});
   
 
 @override final  bool available;
 @override final  String noticeTitle;
 @override final  String noticeContent;
-@override final  DateTime expectedTimeToBeAvailable;
 
 /// Create a copy of AppServiceStatus
 /// with the given fields replaced by the non-null parameter values.
@@ -227,16 +225,16 @@ _$AppServiceStatusCopyWith<_AppServiceStatus> get copyWith => __$AppServiceStatu
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppServiceStatus&&(identical(other.available, available) || other.available == available)&&(identical(other.noticeTitle, noticeTitle) || other.noticeTitle == noticeTitle)&&(identical(other.noticeContent, noticeContent) || other.noticeContent == noticeContent)&&(identical(other.expectedTimeToBeAvailable, expectedTimeToBeAvailable) || other.expectedTimeToBeAvailable == expectedTimeToBeAvailable));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppServiceStatus&&(identical(other.available, available) || other.available == available)&&(identical(other.noticeTitle, noticeTitle) || other.noticeTitle == noticeTitle)&&(identical(other.noticeContent, noticeContent) || other.noticeContent == noticeContent));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,available,noticeTitle,noticeContent,expectedTimeToBeAvailable);
+int get hashCode => Object.hash(runtimeType,available,noticeTitle,noticeContent);
 
 @override
 String toString() {
-  return 'AppServiceStatus(available: $available, noticeTitle: $noticeTitle, noticeContent: $noticeContent, expectedTimeToBeAvailable: $expectedTimeToBeAvailable)';
+  return 'AppServiceStatus(available: $available, noticeTitle: $noticeTitle, noticeContent: $noticeContent)';
 }
 
 
@@ -247,7 +245,7 @@ abstract mixin class _$AppServiceStatusCopyWith<$Res> implements $AppServiceStat
   factory _$AppServiceStatusCopyWith(_AppServiceStatus value, $Res Function(_AppServiceStatus) _then) = __$AppServiceStatusCopyWithImpl;
 @override @useResult
 $Res call({
- bool available, String noticeTitle, String noticeContent, DateTime expectedTimeToBeAvailable
+ bool available, String noticeTitle, String noticeContent
 });
 
 
@@ -264,13 +262,12 @@ class __$AppServiceStatusCopyWithImpl<$Res>
 
 /// Create a copy of AppServiceStatus
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? available = null,Object? noticeTitle = null,Object? noticeContent = null,Object? expectedTimeToBeAvailable = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? available = null,Object? noticeTitle = null,Object? noticeContent = null,}) {
   return _then(_AppServiceStatus(
 available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
 as bool,noticeTitle: null == noticeTitle ? _self.noticeTitle : noticeTitle // ignore: cast_nullable_to_non_nullable
 as String,noticeContent: null == noticeContent ? _self.noticeContent : noticeContent // ignore: cast_nullable_to_non_nullable
-as String,expectedTimeToBeAvailable: null == expectedTimeToBeAvailable ? _self.expectedTimeToBeAvailable : expectedTimeToBeAvailable // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as String,
   ));
 }
 

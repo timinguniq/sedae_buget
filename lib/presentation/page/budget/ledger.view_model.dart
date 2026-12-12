@@ -1,27 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sedae_budget/domain/domain.dart';
 import 'package:sedae_budget/entity/entity.dart';
-import 'package:sedae_budget/presentation/page/compare/compare.view_model.dart';
-import 'package:sedae_budget/presentation/page/login/login.view_model.dart';
-import 'package:sedae_budget/presentation/page/onboarding/onboarding_flow.view_model.dart';
+import 'package:sedae_budget/presentation/page/login/session_data.view_model.dart';
+import 'package:sedae_budget/presentation/page/onboarding/profile.view_model.dart';
 import 'package:sedae_budget/presentation/service/dependency_provider.dart';
 
 // 장부: 로그인 세션에 묶인 가계부 서버 데이터(이달 거래·최근 6개월 추이·사용자 카테고리)와 그 변경.
 // 여러 화면이 함께 읽는다.
 //
-// - 세션이 바뀌면(로그인·로그아웃) 모두 다시 읽는다. 로그인 전에는 서버를 부르지 않고 비어 있다.
+// - 언제 읽는지(세션 규칙·달 화면의 '다시 시도')는 [readMonthScreenData]를 따른다.
 // - 변경 뒤 무엇을 다시 읽을지는 여기서만 정한다. 화면은 변경 메서드만 부르고 invalidate하지 않는다.
 
-/// 로그인 중이면 true. 이것을 부른 provider는 세션이 바뀌면 다시 만들어진다.
-Future<bool> _signedIn(Ref ref) async =>
-    await ref.watch(authProvider.future) != null;
-
-/// 변경 뒤 서버의 장부가 바뀌었을 수 있는가: 성공했거나, 시간 초과라 서버에서 바뀌었는지 모를 때.
-/// 연결이 안 됐거나 서버가 거절했으면 바뀐 것이 없다(다시 읽어도 같고, 연결이 안 되면 뒤 화면까지 실패로 바뀐다).
-bool _mayHaveChanged(Result<Object?> res) {
-  final reason = res.failureOrNull?.reason;
-  return reason == null || reason == FailureReason.timeout;
-}
+/// 변경 뒤 서버의 장부가 바뀌었을 수 있는가: 성공했거나, 실패가 서버에 반영됐을 수 있다고 말할 때
+/// ([ErrorResult.mayHaveApplied]). 실패 이유로 짐작하지 않는다. 반영되지 않은 실패 뒤에는 다시 읽지 않는다
+/// (다시 읽어도 같고, 연결이 안 되면 뒤 화면까지 실패로 바뀐다).
+bool _mayHaveChanged(Result<Object?> res) =>
+    res.failureOrNull?.mayHaveApplied ?? true;
 
 /// 보고 있는 달. 모든 탭이 함께 본다. 이번 달보다 뒤로, 2020년 1월보다 앞으로는 가지 않는다(규칙은 [YearMonth]).
 class SelectedMonthNotifier extends Notifier<YearMonth> {
@@ -59,10 +53,14 @@ class MonthlyTransactionsNotifier extends AsyncNotifier<List<Transaction>> {
       ref.read(transactionRepositoryProvider);
 
   @override
-  Future<List<Transaction>> build() async {
+  Future<List<Transaction>> build() {
     final month = ref.watch(selectedMonthProvider);
-    if (!await _signedIn(ref)) return const [];
-    return (await _transactions.getRange(month.start, month.end)).unwrap();
+    return readMonthScreenData(
+      ref,
+      signedOut: const [],
+      read: () async =>
+          (await _transactions.getRange(month.start, month.end)).unwrap(),
+    );
   }
 
   /// 새 거래의 초안. 보고 있는 달에 적는다(지난 달을 보며 추가하면 그 달의 거래다. 날짜는 [YearMonth.draftDate]).
@@ -99,16 +97,6 @@ class MonthlyTransactionsNotifier extends AsyncNotifier<List<Transaction>> {
   Future<Result<Transaction>> delete(Transaction tx) =>
       _apply(() => _transactions.delete(tx));
 
-  /// 불러오기에 실패한 달 화면의 '다시 시도'(`LoadErrorView`). 달 화면이 읽는 서버 데이터
-  /// (이달 거래·추이·사용자 카테고리·또래 통계·세대별 평균)를 모두 다시 읽는다.
-  void reload() {
-    ref.invalidateSelf();
-    ref.invalidate(selfTrendProvider);
-    ref.invalidate(customCategoriesProvider);
-    ref.invalidate(peerStatsProvider);
-    ref.invalidate(generationAvgProvider);
-  }
-
   /// 거래가 바뀌었을 수 있으면 이달 거래와 추이를 다시 읽는다.
   Future<Result<Transaction>> _apply(
     Future<Result<Transaction>> Function() run,
@@ -132,9 +120,12 @@ final selfTrendProvider = FutureProvider<List<MonthExpense>>((ref) async {
   final trend = SpendingTrend.ending(ref.watch(selectedMonthProvider));
   final transactions = ref.watch(transactionRepositoryProvider);
   // 실패를 빈 목록으로 감추면 "지출 0"인 평탄한 추이로 보인다. 그대로 드러낸다.
-  final txs = await _signedIn(ref)
-      ? (await transactions.getRange(trend.start, trend.end)).unwrap()
-      : const <Transaction>[];
+  final txs = await readMonthScreenData(
+    ref,
+    signedOut: const <Transaction>[],
+    read: () async =>
+        (await transactions.getRange(trend.start, trend.end)).unwrap(),
+  );
   return trend.of(txs);
 });
 
@@ -170,10 +161,11 @@ class CustomCategoriesNotifier extends AsyncNotifier<List<CustomCategory>> {
   CategoryRepository get _categories => ref.read(categoryRepositoryProvider);
 
   @override
-  Future<List<CustomCategory>> build() async {
-    if (!await _signedIn(ref)) return const [];
-    return (await _categories.getAll()).unwrap();
-  }
+  Future<List<CustomCategory>> build() => readMonthScreenData(
+    ref,
+    signedOut: const [],
+    read: () async => (await _categories.getAll()).unwrap(),
+  );
 
   /// 입력한 카테고리를 저장한다(새 카테고리면 추가, 아니면 수정). 같은 초안은 몇 번 저장해도 카테고리 하나다.
   Future<Result<CustomCategory>> save(CategoryDraft draft) =>

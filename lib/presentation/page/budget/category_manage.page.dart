@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:sedae_budget/entity/entity.dart';
 import 'package:sedae_budget/presentation/page/budget/widget/category_edit_sheet.dart';
 import 'package:sedae_budget/presentation/presentation.dart';
@@ -19,10 +18,13 @@ class CategoryManagePage extends ConsumerStatefulWidget {
   ConsumerState<CategoryManagePage> createState() => _CategoryManagePageState();
 }
 
-class _CategoryManagePageState extends ConsumerState<CategoryManagePage> {
+class _CategoryManagePageState extends ConsumerState<CategoryManagePage>
+    with UserActionRunner {
   late bool _editing = widget.initialEditing;
 
+  /// 다른 삭제의 응답을 기다리는 중이면 확인창을 열지 않는다(열어도 [runAction]이 삭제를 무시한다).
   Future<void> _confirmDelete(CustomCategory category) async {
+    if (busy) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => CDialog<bool>(
@@ -41,15 +43,10 @@ class _CategoryManagePageState extends ConsumerState<CategoryManagePage> {
       ),
     );
     if (ok != true || !mounted) return;
-    final error =
-        (await ref.read(customCategoriesProvider.notifier).remove(category))
-            .failureOrNull;
-    if (!mounted) return;
-    if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failureMessage(UserAction.delete, error))),
-      );
-    }
+    await runAction(
+      UserAction.delete,
+      () => ref.read(customCategoriesProvider.notifier).remove(category),
+    );
   }
 
   @override
@@ -59,10 +56,25 @@ class _CategoryManagePageState extends ConsumerState<CategoryManagePage> {
     return DefaultLayout(
       child: Column(
         children: [
-          _Header(
-            editing: _editing,
-            onClose: context.pop,
-            onDone: () => setState(() => _editing = false),
+          // 편집 중이면 ✕ + 가운데 제목 + '완료'(편집 끝내기). ✕도 화면을 닫는다.
+          ScreenHeader(
+            title: _editing ? '카테고리 편집' : '카테고리 관리',
+            icon: _editing ? Icons.close : Icons.chevron_left,
+            titleStyle: context.typo.heading2W700,
+            centerTitle: _editing,
+            trailing: _editing
+                ? GestureDetector(
+                    key: const Key('category-edit-done'),
+                    onTap: () => setState(() => _editing = false),
+                    child: Text(
+                      '완료',
+                      style: context.typo.label2W600.copyWith(
+                        color: context.color.primary.normal,
+                      ),
+                    ),
+                  )
+                : const SizedBox(width: 30),
+            bottom: 14,
           ),
           Expanded(
             child: asyncCustoms.when(
@@ -132,69 +144,6 @@ class _CategoryManagePageState extends ConsumerState<CategoryManagePage> {
               },
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.editing,
-    required this.onClose,
-    required this.onDone,
-  });
-  final bool editing;
-  final VoidCallback onClose;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 4, 22, 14),
-      child: Row(
-        children: [
-          GestureDetector(
-            key: const Key('category-manage-close'),
-            onTap: onClose,
-            child: Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: context.color.background.surface,
-                border: Border.all(color: context.color.line.normal),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                editing ? Icons.close : Icons.chevron_left,
-                size: 18,
-                color: context.color.label.normal,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              editing ? '카테고리 편집' : '카테고리 관리',
-              textAlign: editing ? TextAlign.center : TextAlign.left,
-              style: context.typo.heading2W700.copyWith(
-                color: context.color.label.normal,
-              ),
-            ),
-          ),
-          if (editing)
-            GestureDetector(
-              key: const Key('category-edit-done'),
-              onTap: onDone,
-              child: Text(
-                '완료',
-                style: context.typo.label2W600.copyWith(
-                  color: context.color.primary.normal,
-                ),
-              ),
-            )
-          else
-            const SizedBox(width: 30),
         ],
       ),
     );

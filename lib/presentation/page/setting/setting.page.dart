@@ -16,25 +16,7 @@ class SettingPage extends ConsumerWidget {
       child: Column(
         children: [
           // 헤더: ‹ 원형 버튼 + "설정" 800·20
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
-            child: Row(
-              children: [
-                RoundIconButton(
-                  icon: Icons.chevron_left,
-                  onTap: context.popOrHome,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '설정',
-                  style: context.typo.pageTitle.copyWith(
-                    fontSize: 20,
-                    color: context.color.label.normal,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const ScreenHeader(title: '설정'),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),

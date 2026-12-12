@@ -96,12 +96,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 | 코드 생성(freezed·json_serializable·retrofit) | `dart run build_runner build` |
 | 커밋 대상 검사(게이트) | `bash tool/commit_gate.sh` |
 | 하네스 자체 테스트 | `python3 -m unittest discover -s tool/test -p '*_test.py' -v` |
-| 앱 실행 | `flutter run` (`.env` 필요. 환경 지정은 `--dart-define=env=<이름>`) |
+| 앱 실행 | `flutter run` (환경 지정은 `--dart-define=env=<이름>`. 지정하지 않으면 local, 모르는 이름이면 시작할 때 멈춘다) |
 
 - 포맷 정책: `dart format` 기본 설정(80열)을 그대로 쓴다. 게이트가 어긋난 파일을 차단하므로 커밋 전에 `dart format lib test`를 실행한다.
 - 분석 정책: **오류와 경고를 차단**한다. 정보는 허용하지만 새로 늘리지 않는다.
 - 생성 파일(`*.g.dart`, `*.freezed.dart`)은 저장소에 커밋한다. 원본을 바꾸면 코드 생성을 다시 실행하고 결과를 함께 커밋한다.
-- 새 clone에서는 `flutter pub get` → `.env` 준비 → `git config --local core.hooksPath .githooks` 순서로 준비한다(`docs/harness.md`).
+- 새 clone에서는 `flutter pub get` → `git config --local core.hooksPath .githooks` 순서로 준비한다(`docs/harness.md`).
 
 ## 완료 기준
 

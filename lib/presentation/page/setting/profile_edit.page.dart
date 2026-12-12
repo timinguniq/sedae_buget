@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sedae_budget/entity/entity.dart';
-import 'package:sedae_budget/presentation/page/onboarding/onboarding_flow.view_model.dart';
+import 'package:sedae_budget/presentation/page/onboarding/profile.view_model.dart';
 import 'package:sedae_budget/presentation/presentation.dart';
 import 'package:sedae_budget/theme/theme.dart';
 
@@ -18,25 +18,7 @@ class ProfileEditPage extends ConsumerWidget {
       child: Column(
         children: [
           // 헤더: 설정 화면과 같은 ‹ 원형 버튼 + 제목 800·20
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
-            child: Row(
-              children: [
-                RoundIconButton(
-                  icon: Icons.chevron_left,
-                  onTap: context.popOrHome,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '프로필 수정',
-                  style: context.typo.pageTitle.copyWith(
-                    fontSize: 20,
-                    color: context.color.label.normal,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const ScreenHeader(title: '프로필 수정'),
           if (saved != null) Expanded(child: _ProfileForm(saved: saved)),
         ],
       ),
@@ -51,32 +33,20 @@ class _ProfileForm extends ConsumerStatefulWidget {
   ConsumerState<_ProfileForm> createState() => _ProfileFormState();
 }
 
-class _ProfileFormState extends ConsumerState<_ProfileForm> {
+class _ProfileFormState extends ConsumerState<_ProfileForm>
+    with UserActionRunner {
   late AgeGroup _ageGroup = widget.saved.ageGroup;
   late double _income = widget.saved.monthlyIncome.toDouble();
-
-  /// 저장 응답을 기다리는 중이면 true. 그 사이 다시 눌러 두 번 보내지 않는다.
-  bool _saving = false;
 
   UserProfile get _edited =>
       UserProfile(ageGroup: _ageGroup, monthlyIncome: _income.round());
 
   /// 저장은 프로필을 '확인 중'으로 되돌리지 않아(세션 게이트가 준비됨 그대로) 가드가 화면을 옮기지 않는다.
-  Future<void> _save() async {
-    if (_saving) return;
-    setState(() => _saving = true);
-    final res = await ref.read(userProfileProvider.notifier).save(_edited);
-    if (!mounted) return;
-    setState(() => _saving = false);
-    final error = res.failureOrNull;
-    if (error == null) {
-      context.popOrHome();
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(failureMessage(UserAction.save, error))),
-    );
-  }
+  Future<void> _save() => runAction(
+    UserAction.save,
+    () => ref.read(userProfileProvider.notifier).save(_edited),
+    onSuccess: (_) => context.popOrHome(),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +80,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             child: FilledButton(
               key: const Key('save-button'),
               // 바꾼 것이 없으면 저장할 것도 없다.
-              onPressed: _saving || _edited == widget.saved ? null : _save,
+              onPressed: busy || _edited == widget.saved ? null : _save,
               child: const Text('저장하기'),
             ),
           ),

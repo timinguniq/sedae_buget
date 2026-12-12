@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sedae_budget/entity/entity.dart';
-import 'package:sedae_budget/presentation/page/compare/compare.view_model.dart';
+import 'package:sedae_budget/presentation/page/compare/peer_stats.view_model.dart';
 import 'package:sedae_budget/presentation/page/report/widget/generation_avg_chart.dart';
 import 'package:sedae_budget/presentation/page/report/widget/monthly_insight_card.dart';
 import 'package:sedae_budget/presentation/presentation.dart';

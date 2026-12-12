@@ -1,11 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sedae_budget/entity/entity.dart';
 import 'package:sedae_budget/presentation/page/budget/ledger.view_model.dart';
+import 'package:sedae_budget/presentation/page/budget/widget/category_name_length_limit.dart';
 import 'package:sedae_budget/presentation/widget/common/failure_message.dart';
+import 'package:sedae_budget/presentation/widget/common/user_action_runner.dart';
 import 'package:sedae_budget/theme/theme.dart';
 
 /// 카테고리 추가·수정 바텀시트. [existing]이 null이면 추가.
@@ -29,13 +28,13 @@ class CategoryEditSheet extends ConsumerStatefulWidget {
   ConsumerState<CategoryEditSheet> createState() => _CategoryEditSheetState();
 }
 
-class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet> {
+class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet>
+    with UserActionRunner {
   late final TextEditingController _name;
 
   /// 시트가 열려 있는 동안 초안은 하나다. 다시 저장해도 같은 카테고리로 보낸다.
   late CategoryDraft _draft;
   String? _error;
-  bool _saving = false;
 
   bool get _isEdit => _draft.isEdit;
 
@@ -56,20 +55,15 @@ class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet> {
     super.dispose();
   }
 
+  /// 실패 문구는 스낵바가 아니라 시트 안에 보인다.
   Future<void> _submit() async {
-    if (!_draft.canSave || _saving) return;
-    setState(() => _saving = true);
-    final res = await ref.read(customCategoriesProvider.notifier).save(_draft);
-    if (!mounted) return;
-    final error = res.failureOrNull;
-    if (error != null) {
-      setState(() {
-        _error = failureMessage(UserAction.save, error);
-        _saving = false;
-      });
-      return;
-    }
-    Navigator.of(context).pop((res as Success<CustomCategory>).data);
+    if (!_draft.canSave) return;
+    await runAction(
+      UserAction.save,
+      () => ref.read(customCategoriesProvider.notifier).save(_draft),
+      onSuccess: (saved) => Navigator.of(context).pop(saved),
+      onFailure: (message) => setState(() => _error = message),
+    );
   }
 
   @override
@@ -120,7 +114,7 @@ class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet> {
                 controller: _name,
                 autofocus: !_isEdit,
                 // TextField.maxLength는 앞뒤 공백까지 세므로 쓰지 않는다. 제한과 글자 수는 CategoryName으로 센다.
-                inputFormatters: const [_NameLengthLimit()],
+                inputFormatters: const [CategoryNameLengthLimit()],
                 style: context.typo.body2W600.copyWith(
                   color: context.color.label.normal,
                 ),
@@ -187,7 +181,7 @@ class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   key: const Key('category-submit-button'),
-                  onPressed: !_draft.canSave || _saving ? null : _submit,
+                  onPressed: !_draft.canSave || busy ? null : _submit,
                   child: Text(_isEdit ? '저장하기' : '추가하기'),
                 ),
               ),
@@ -195,53 +189,6 @@ class _CategoryEditSheetState extends ConsumerState<CategoryEditSheet> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// 이름 칸의 길이 제한. [LengthLimitingTextInputFormatter]가 플랫폼 기본 방식으로 막는 것과 같고, 글자 수만
-/// [CategoryName]으로 센다(앞뒤 공백은 세지 않는다). 넘치는 입력(붙여넣기 포함)은 [CategoryName.fittingPrefix]까지 남긴다.
-class _NameLengthLimit extends TextInputFormatter {
-  const _NameLengthLimit();
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (CategoryName.fits(newValue.text)) return newValue;
-    final full = CategoryName.countOf(oldValue.text) == CategoryName.maxLength;
-    switch (LengthLimitingTextInputFormatter.getDefaultMaxLengthEnforcement()) {
-      case MaxLengthEnforcement.none:
-        return newValue;
-      case MaxLengthEnforcement.enforced:
-        // 꽉 찬 칸에 더 넣으면 그 전 값을 둔다(자르면 가운데 넣은 글자가 끝 글자를 밀어낸다).
-        if (full && oldValue.selection.isCollapsed) return oldValue;
-      case MaxLengthEnforcement.truncateAfterCompositionEnds:
-        if (full && !oldValue.composing.isValid) return oldValue;
-        // 조합 중(한글 등)인 값은 넘쳐도 받고 조합이 끝나면 자른다. 조합 중에 막으면 다음 자음이 받침으로 붙는다.
-        if (newValue.composing.isValid) return newValue;
-    }
-    return _truncate(newValue);
-  }
-
-  /// [value]를 [CategoryName.fittingPrefix]로 자른다. 선택·조합 범위는 잘린 글 안으로 줄인다
-  /// ([LengthLimitingTextInputFormatter.truncate]와 같다).
-  static TextEditingValue _truncate(TextEditingValue value) {
-    final text = CategoryName.fittingPrefix(value.text);
-    final composing = value.composing;
-    return TextEditingValue(
-      text: text,
-      selection: value.selection.copyWith(
-        baseOffset: math.min(value.selection.start, text.length),
-        extentOffset: math.min(value.selection.end, text.length),
-      ),
-      composing: !composing.isCollapsed && text.length > composing.start
-          ? TextRange(
-              start: composing.start,
-              end: math.min(composing.end, text.length),
-            )
-          : TextRange.empty,
     );
   }
 }

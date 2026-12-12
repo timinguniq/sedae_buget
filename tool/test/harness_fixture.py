@@ -17,7 +17,7 @@ HARNESS_FILES = ["tool/commit_gate.sh", "tool/agent_pre_commit.py", ".githooks/p
 # 호출 인자와 실행 위치를 기록하고, 표식 문자열이나 환경 변수로 실패를 흉내 낸다.
 FAKE_FLUTTER = """#!/bin/bash
 echo "$* @ $PWD" >> "$FAKE_FLUTTER_LOG"
-[ -f .env ] && [ -f .dart_tool/package_config.json ] && [ -f .dart_tool/package_graph.json ] || {
+[ -f .dart_tool/package_config.json ] && [ -f .dart_tool/package_graph.json ] || {
   echo "fake flutter: 로컬 입력이 복사되지 않았습니다" >&2
   exit 3
 }
@@ -109,14 +109,13 @@ class HarnessTestCase(unittest.TestCase):
         self.write("pubspec.yaml", "name: fixture\n", repo)
         self.write("lib/ok.dart", "void ok() {}\n", repo)
         self.write("test/ok_test.dart", "void main() {}\n", repo)
-        self.write(".gitignore", ".env\n.dart_tool/\n", repo)
+        self.write(".gitignore", ".dart_tool/\n", repo)
         self.write_local_inputs(repo)
         self.git("config", "core.hooksPath", ".githooks", cwd=repo)
         self.git("add", "-A", cwd=repo)
         return repo
 
     def write_local_inputs(self, repo):
-        self.write(".env", "ENV=test\n", repo)
         self.write(".dart_tool/package_config.json", "{}\n", repo)
         self.write(".dart_tool/package_graph.json", "{}\n", repo)
 

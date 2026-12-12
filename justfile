@@ -26,7 +26,7 @@ build-ios-staging:
 
 build-ios-production:
   #flutter build ipa --dart-define-from-file=.env.production.json
-  time flutter build ipa --dart-define-from-file=.env
+  time flutter build ipa
   /usr/bin/open build/ios/ipa
 
 clean-build-ios-production:
@@ -36,7 +36,7 @@ clean-build-ios-production:
   just build-ios-production
 
 build-android-production:
-  time flutter build appbundle --no-tree-shake-icons --dart-define-from-file=.env
+  time flutter build appbundle --no-tree-shake-icons
   /usr/bin/open build/app/outputs/bundle/release
   /usr/bin/open build/app/intermediates/merged_native_libs/release/out/lib
 
@@ -49,4 +49,4 @@ android-keystore-release-key-hash-for-firebase:
    keytool -list -v -keystore  ~/.config/android-keystores/sanbo/upload-keystore.jks -alias upload
 
 test:
-  time flutter test ./test/api/*
+  flutter test

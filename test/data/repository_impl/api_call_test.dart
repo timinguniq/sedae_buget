@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -119,6 +120,34 @@ void main() {
     final f = await _failure(FakeHttpAdapter.reply(200, '{not json'));
     expect(f.reason, FailureReason.server);
     expect(f.message, isEmpty);
+    expect(
+      (await _failure(FakeHttpAdapter.reply(500, '{not json'))).reason,
+      FailureReason.server,
+    );
+  });
+
+  // 이전에는 JSON은 맞지만 최상위 형태가 다른 성공 응답이 Dio의 응답 형 변환에서 TypeError(Dio의 unknown)로
+  // 끝나 offline으로 번역됐다. 화면에 '인터넷에 연결되어 있지 않아요'가 보이고, 장부가 서버에 닿은 변경 뒤에도
+  // 다시 읽지 않았다.
+  test('최상위 형태가 다른 성공 응답은 offline이 아니라 반영됐을 수 있는 server 실패다', () async {
+    final listForObject = await _failure(FakeHttpAdapter.reply(200, '[]'));
+    final objectForList = (await guardApi(
+      () => CategoryApi(fakeDio(FakeHttpAdapter.reply(200, '{}'))).list(),
+    )).failureOrNull!;
+    for (final (name, f) in [
+      ('객체 자리의 목록', listForObject),
+      ('목록 자리의 객체', objectForList),
+    ]) {
+      expect(f.reason, FailureReason.server, reason: name);
+      expect(f.message, isEmpty, reason: name);
+      expect(f.mayHaveApplied, isTrue, reason: name);
+    }
+  });
+
+  test('그 밖의 알 수 없는 전송 오류는 반영되지 않은 offline이다', () async {
+    final f = await _failure(FakeHttpAdapter.fail(DioExceptionType.unknown));
+    expect(f.reason, FailureReason.offline);
+    expect(f.mayHaveApplied, isFalse);
   });
 
   // 이전에는 오류 바디의 message가 문자열이 아니면 변환이 던져 Result 계약 밖으로 나갔다.
@@ -158,6 +187,96 @@ void main() {
       )).reason,
       FailureReason.timeout,
     );
+  });
+
+  // 장부는 이 값만 보고 변경 뒤 다시 읽을지 정한다. 이전에는 장부가 이유(timeout)로 짐작해, 서버가 저장하고
+  // 읽을 수 없는 응답을 준 변경 뒤에 다시 읽지 않았다(저장한 거래가 보이지 않음).
+  test('요청이 서버에 반영됐을 수 있는지는 실패가 말한다', () async {
+    final table = [
+      ('받기 시간 초과', FakeHttpAdapter.fail(DioExceptionType.receiveTimeout), true),
+      ('보내기 시간 초과', FakeHttpAdapter.fail(DioExceptionType.sendTimeout), true),
+      (
+        '필드가 빠진 성공 응답',
+        FakeHttpAdapter.reply(200, jsonEncode({'provider': 'kakao'})),
+        true,
+      ),
+      ('빈 성공 응답', FakeHttpAdapter.reply(200, ''), true),
+      ('깨진 JSON 성공 응답', FakeHttpAdapter.reply(200, '{not json'), true),
+      // Dio는 깨진 JSON 본문의 상태코드를 남기지 않아 성공 응답과 구별할 수 없다. 반영됐을 수 있는 쪽으로 본다.
+      ('깨진 JSON 오류 응답', FakeHttpAdapter.reply(500, '{not json'), true),
+      (
+        '연결 시간 초과',
+        FakeHttpAdapter.fail(DioExceptionType.connectionTimeout),
+        false,
+      ),
+      ('연결 안 됨', FakeHttpAdapter.fail(DioExceptionType.connectionError), false),
+      ('400', FakeHttpAdapter.reply(400, errorBody('VALIDATION')), false),
+      ('404', FakeHttpAdapter.reply(404, errorBody('NOT_FOUND')), false),
+      (
+        '409',
+        FakeHttpAdapter.reply(409, errorBody('CATEGORY_DUPLICATE')),
+        false,
+      ),
+      ('500', FakeHttpAdapter.reply(500, errorBody('INTERNAL')), false),
+      (
+        'HTML 502',
+        FakeHttpAdapter.reply(502, '<html>', contentType: 'text/html'),
+        false,
+      ),
+    ];
+    for (final (name, server, mayHaveApplied) in table) {
+      expect(
+        (await _failure(server)).mayHaveApplied,
+        mayHaveApplied,
+        reason: name,
+      );
+    }
+  });
+
+  // 이전에는 연결이 끊긴 실패를 모두 '연결하지 못함'으로 봐, 요청을 보낸 뒤 끊겨 서버가 저장했어도 장부가 다시 읽지 않았다.
+  test('요청을 보낸 뒤 연결이 끊기면 offline이지만 반영됐을 수 있다', () async {
+    final table = [
+      (
+        '응답 머리를 받기 전에 연결이 닫힘',
+        FakeHttpAdapter.fail(
+          DioExceptionType.connectionError,
+          error: const HttpException(
+            'Connection closed before full header was received',
+          ),
+        ),
+        true,
+      ),
+      (
+        '보내는 중·받는 중 연결이 끊김',
+        FakeHttpAdapter.fail(
+          DioExceptionType.unknown,
+          error: const SocketException('Connection reset by peer'),
+        ),
+        true,
+      ),
+      (
+        '받는 중 연결이 닫힘',
+        FakeHttpAdapter.fail(
+          DioExceptionType.unknown,
+          error: const HttpException('Connection closed while receiving data'),
+        ),
+        true,
+      ),
+      (
+        '연결하지 못함',
+        FakeHttpAdapter.fail(
+          DioExceptionType.connectionError,
+          error: const SocketException('Failed host lookup'),
+        ),
+        false,
+      ),
+    ];
+    for (final (name, server, mayHaveApplied) in table) {
+      final f = await _failure(server);
+      expect(f.reason, FailureReason.offline, reason: name);
+      expect(f.message, isEmpty, reason: name);
+      expect(f.mayHaveApplied, mayHaveApplied, reason: name);
+    }
   });
 
   test('HTTP·전송 계층 사정은 domain seam을 넘지 않는다(서버 도메인 코드만 남는다)', () async {
