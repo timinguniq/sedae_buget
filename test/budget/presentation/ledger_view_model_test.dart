@@ -259,6 +259,42 @@ void main() {
     expect(await c.read(monthlyTransactionsProvider.future), isEmpty);
   });
 
+  // 서버는 저장했는데 응답을 읽지 못하면(필수 필드가 빠진 2xx) 실패로 알린다. 이전에는 장부가 이것을
+  // 서버가 거절한 것으로 보고 다시 읽지 않아, 저장한 거래가 달이나 세션이 바뀔 때까지 보이지 않았다.
+  test('응답을 읽지 못한 거래 저장은 실패지만 장부는 저장된 거래를 보여준다', () async {
+    final server = await _server();
+    server.faults.garbleResponse('PUT', '/v1/transactions');
+    final c = fakeContainer(server: server);
+    expect(await c.read(monthlyTransactionsProvider.future), isEmpty);
+
+    final res = await c
+        .read(monthlyTransactionsProvider.notifier)
+        .save(TransactionDraft.create(_thisMonth).withAmount(7000));
+
+    expect(res.failureOrNull?.reason, FailureReason.server);
+    expect((await _saved(server)).single.amount, 7000);
+    expect(
+      (await c.read(monthlyTransactionsProvider.future)).single.amount,
+      7000,
+    );
+  });
+
+  test('응답을 읽지 못한 사용자 카테고리 저장은 실패지만 목록은 저장된 카테고리를 보여준다', () async {
+    final server = await _server();
+    server.faults.garbleResponse('PUT', '/v1/categories');
+    final c = fakeContainer(server: server);
+    expect(await c.read(customCategoriesProvider.future), isEmpty);
+
+    final res = await c
+        .read(customCategoriesProvider.notifier)
+        .save(CategoryDraft.create().withName('반려식물'));
+
+    expect(res.failureOrNull?.reason, FailureReason.server);
+    expect((await c.read(customCategoriesProvider.future)).map((e) => e.name), [
+      '반려식물',
+    ]);
+  });
+
   test('응답을 잃은 사용자 카테고리 삭제 뒤에도 목록은 서버와 같다', () async {
     final server = await _server(categories: const [_pet]);
     server.faults.loseResponse('DELETE', '/v1/categories');

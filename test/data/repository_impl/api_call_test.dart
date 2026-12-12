@@ -119,6 +119,10 @@ void main() {
     final f = await _failure(FakeHttpAdapter.reply(200, '{not json'));
     expect(f.reason, FailureReason.server);
     expect(f.message, isEmpty);
+    expect(
+      (await _failure(FakeHttpAdapter.reply(500, '{not json'))).reason,
+      FailureReason.server,
+    );
   });
 
   // 이전에는 오류 바디의 message가 문자열이 아니면 변환이 던져 Result 계약 밖으로 나갔다.
@@ -158,6 +162,50 @@ void main() {
       )).reason,
       FailureReason.timeout,
     );
+  });
+
+  // 장부는 이 값만 보고 변경 뒤 다시 읽을지 정한다. 이전에는 장부가 이유(timeout)로 짐작해, 서버가 저장하고
+  // 읽을 수 없는 응답을 준 변경 뒤에 다시 읽지 않았다(저장한 거래가 보이지 않음).
+  test('요청이 서버에 반영됐을 수 있는지는 실패가 말한다', () async {
+    final table = [
+      ('받기 시간 초과', FakeHttpAdapter.fail(DioExceptionType.receiveTimeout), true),
+      ('보내기 시간 초과', FakeHttpAdapter.fail(DioExceptionType.sendTimeout), true),
+      (
+        '필드가 빠진 성공 응답',
+        FakeHttpAdapter.reply(200, jsonEncode({'provider': 'kakao'})),
+        true,
+      ),
+      ('빈 성공 응답', FakeHttpAdapter.reply(200, ''), true),
+      ('깨진 JSON 성공 응답', FakeHttpAdapter.reply(200, '{not json'), true),
+      // Dio는 깨진 JSON 본문의 상태코드를 남기지 않아 성공 응답과 구별할 수 없다. 반영됐을 수 있는 쪽으로 본다.
+      ('깨진 JSON 오류 응답', FakeHttpAdapter.reply(500, '{not json'), true),
+      (
+        '연결 시간 초과',
+        FakeHttpAdapter.fail(DioExceptionType.connectionTimeout),
+        false,
+      ),
+      ('연결 안 됨', FakeHttpAdapter.fail(DioExceptionType.connectionError), false),
+      ('400', FakeHttpAdapter.reply(400, errorBody('VALIDATION')), false),
+      ('404', FakeHttpAdapter.reply(404, errorBody('NOT_FOUND')), false),
+      (
+        '409',
+        FakeHttpAdapter.reply(409, errorBody('CATEGORY_DUPLICATE')),
+        false,
+      ),
+      ('500', FakeHttpAdapter.reply(500, errorBody('INTERNAL')), false),
+      (
+        'HTML 502',
+        FakeHttpAdapter.reply(502, '<html>', contentType: 'text/html'),
+        false,
+      ),
+    ];
+    for (final (name, server, mayHaveApplied) in table) {
+      expect(
+        (await _failure(server)).mayHaveApplied,
+        mayHaveApplied,
+        reason: name,
+      );
+    }
   });
 
   test('HTTP·전송 계층 사정은 domain seam을 넘지 않는다(서버 도메인 코드만 남는다)', () async {

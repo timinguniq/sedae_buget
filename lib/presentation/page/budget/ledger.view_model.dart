@@ -16,12 +16,11 @@ import 'package:sedae_budget/presentation/service/dependency_provider.dart';
 Future<bool> _signedIn(Ref ref) async =>
     await ref.watch(authProvider.future) != null;
 
-/// 변경 뒤 서버의 장부가 바뀌었을 수 있는가: 성공했거나, 시간 초과라 서버에서 바뀌었는지 모를 때.
-/// 연결이 안 됐거나 서버가 거절했으면 바뀐 것이 없다(다시 읽어도 같고, 연결이 안 되면 뒤 화면까지 실패로 바뀐다).
-bool _mayHaveChanged(Result<Object?> res) {
-  final reason = res.failureOrNull?.reason;
-  return reason == null || reason == FailureReason.timeout;
-}
+/// 변경 뒤 서버의 장부가 바뀌었을 수 있는가: 성공했거나, 실패가 서버에 반영됐을 수 있다고 말할 때
+/// ([ErrorResult.mayHaveApplied]). 실패 이유로 짐작하지 않는다. 반영되지 않은 실패 뒤에는 다시 읽지 않는다
+/// (다시 읽어도 같고, 연결이 안 되면 뒤 화면까지 실패로 바뀐다).
+bool _mayHaveChanged(Result<Object?> res) =>
+    res.failureOrNull?.mayHaveApplied ?? true;
 
 /// 보고 있는 달. 모든 탭이 함께 본다. 이번 달보다 뒤로, 2020년 1월보다 앞으로는 가지 않는다(규칙은 [YearMonth]).
 class SelectedMonthNotifier extends Notifier<YearMonth> {
