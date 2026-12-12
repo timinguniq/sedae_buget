@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -229,6 +230,52 @@ void main() {
         mayHaveApplied,
         reason: name,
       );
+    }
+  });
+
+  // 이전에는 연결이 끊긴 실패를 모두 '연결하지 못함'으로 봐, 요청을 보낸 뒤 끊겨 서버가 저장했어도 장부가 다시 읽지 않았다.
+  test('요청을 보낸 뒤 연결이 끊기면 offline이지만 반영됐을 수 있다', () async {
+    final table = [
+      (
+        '응답 머리를 받기 전에 연결이 닫힘',
+        FakeHttpAdapter.fail(
+          DioExceptionType.connectionError,
+          error: const HttpException(
+            'Connection closed before full header was received',
+          ),
+        ),
+        true,
+      ),
+      (
+        '보내는 중·받는 중 연결이 끊김',
+        FakeHttpAdapter.fail(
+          DioExceptionType.unknown,
+          error: const SocketException('Connection reset by peer'),
+        ),
+        true,
+      ),
+      (
+        '받는 중 연결이 닫힘',
+        FakeHttpAdapter.fail(
+          DioExceptionType.unknown,
+          error: const HttpException('Connection closed while receiving data'),
+        ),
+        true,
+      ),
+      (
+        '연결하지 못함',
+        FakeHttpAdapter.fail(
+          DioExceptionType.connectionError,
+          error: const SocketException('Failed host lookup'),
+        ),
+        false,
+      ),
+    ];
+    for (final (name, server, mayHaveApplied) in table) {
+      final f = await _failure(server);
+      expect(f.reason, FailureReason.offline, reason: name);
+      expect(f.message, isEmpty, reason: name);
+      expect(f.mayHaveApplied, mayHaveApplied, reason: name);
     }
   });
 

@@ -14,13 +14,19 @@ class FakeHttpAdapter implements HttpClientAdapter {
     String body, {
     String contentType = Headers.jsonContentType,
   }) : _reply = (status: status, body: body, contentType: contentType),
-       _fail = null;
+       _fail = null,
+       _error = null;
 
-  /// 응답을 받기 전에 [type]으로 실패한다(시간 초과·연결 안 됨).
-  FakeHttpAdapter.fail(DioExceptionType type) : _reply = null, _fail = type;
+  /// 응답을 받기 전에 [type]으로 실패한다(시간 초과·연결 안 됨). [error]는 실패의 원인이다
+  /// (Dio의 IO adapter는 연결한 뒤 끊긴 소켓 오류를 그대로 던지고, Dio가 그것을 unknown으로 감싼다).
+  FakeHttpAdapter.fail(DioExceptionType type, {Object? error})
+    : _reply = null,
+      _fail = type,
+      _error = error;
 
   final ({int status, String body, String contentType})? _reply;
   final DioExceptionType? _fail;
+  final Object? _error;
 
   @override
   Future<ResponseBody> fetch(
@@ -29,7 +35,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Future<void>? _,
   ) async {
     final fail = _fail;
-    if (fail != null) throw DioException(requestOptions: o, type: fail);
+    if (fail != null) {
+      throw DioException(requestOptions: o, type: fail, error: _error);
+    }
     final r = _reply!;
     return ResponseBody.fromString(
       r.body,

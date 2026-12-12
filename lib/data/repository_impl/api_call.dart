@@ -1,3 +1,5 @@
+import 'dart:io' show HttpException, SocketException;
+
 import 'package:dio/dio.dart';
 import 'package:sedae_budget/core/util/logger/custom_logger.dart';
 import 'package:sedae_budget/entity/entity.dart';
@@ -18,6 +20,7 @@ final _logger = CustomLogger.create(tag: 'api');
 /// - 반영됐을 수 있다: 연결한 뒤의 시간 초과, 읽을 수 없는 응답(서버는 처리하고 답했다 — Dio가 본문 해석·형 변환에
 ///   실패한 것 포함). 깨진 JSON 본문은 Dio가 상태코드를 남기지 않아 오류 응답이어도 성공 응답과 구별할 수
 ///   없으므로, 반영됐을 수 있는 쪽으로 본다.
+/// - 반영됐을 수 있다: 연결한 뒤 끊김(요청을 보낸 뒤 응답을 다 받기 전에 연결이 닫히거나 끊겼다). 이유는 offline.
 /// - 반영되지 않았다: 연결하지 못함(연결 시간 초과 포함), 서버가 오류로 답함(4xx·5xx).
 ///
 /// [recover]가 실패를 값으로 바꾸면(예: 프로필이 아직 없음) 그 값으로 성공한다. null이면 실패 그대로다.
@@ -74,6 +77,17 @@ ErrorResult _failureOf(DioException e) {
         when e.error is FormatException || e.error is TypeError:
       return const ErrorResult(
         reason: FailureReason.server,
+        message: '',
+        mayHaveApplied: true,
+      );
+    // 연결한 뒤 끊김: Dio의 IO adapter는 응답 머리를 받기 전에 닫힌 연결을 connectionError(HttpException)로,
+    // 보내는 중·받는 중 끊긴 소켓 오류를 그대로 던져 unknown으로 준다. 연결하지 못한 것은
+    // connectionError(SocketException)라 아래 default다. 웹은 이것을 구별하지 못해 default다.
+    case DioExceptionType.connectionError || DioExceptionType.unknown
+        when e.error is HttpException ||
+            (e.type == DioExceptionType.unknown && e.error is SocketException):
+      return const ErrorResult(
+        reason: FailureReason.offline,
         message: '',
         mayHaveApplied: true,
       );
