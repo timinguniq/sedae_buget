@@ -172,16 +172,52 @@ void main() {
     final server = await pumpPage(tester, editing: true);
     final reply = server.faults.hold('DELETE', '/v1/categories');
 
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.byKey(const Key('category-delete-c1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('삭제'));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.byKey(const Key('category-delete-c1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제'));
+    await tester.pumpAndSettle();
+    // 다시 눌러도 확인창이 열리지 않는다.
+    await tester.tap(find.byKey(const Key('category-delete-c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('카테고리를 지울까요?'), findsNothing);
 
     reply.complete();
     await tester.settle();
     expect(server.faults.count('DELETE', '/v1/categories'), 1);
+    expect(await _onServer(tester, server), isEmpty);
+  });
+
+  // 이전에는 다른 카테고리의 확인창이 열렸고, '삭제'를 눌러도 확인창만 닫히고 지우지 않았다.
+  testWidgets('삭제 응답을 기다리는 동안 다른 카테고리의 삭제는 확인창을 열지 않는다', (tester) async {
+    const hobby = CustomCategory(
+      id: 'c2',
+      name: '취미',
+      base: BudgetCategory.etc,
+    );
+    final server = await pumpPage(
+      tester,
+      editing: true,
+      customs: const [_pet, hobby],
+    );
+    final reply = server.faults.hold('DELETE', '/v1/categories');
+
+    await tester.tap(find.byKey(const Key('category-delete-c1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('category-delete-c2')));
+    await tester.pumpAndSettle();
+    expect(find.text('카테고리를 지울까요?'), findsNothing);
+
+    reply.complete();
+    await tester.settle();
+    expect(find.text('반려식물'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('category-delete-c2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제'));
+    await tester.settle();
     expect(await _onServer(tester, server), isEmpty);
   });
 

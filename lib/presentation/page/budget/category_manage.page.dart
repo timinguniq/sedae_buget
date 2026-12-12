@@ -22,7 +22,9 @@ class _CategoryManagePageState extends ConsumerState<CategoryManagePage>
     with UserActionRunner {
   late bool _editing = widget.initialEditing;
 
+  /// 다른 삭제의 응답을 기다리는 중이면 확인창을 열지 않는다(열어도 [runAction]이 삭제를 무시한다).
   Future<void> _confirmDelete(CustomCategory category) async {
+    if (busy) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => CDialog<bool>(
