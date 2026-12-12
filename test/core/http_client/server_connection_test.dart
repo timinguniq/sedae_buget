@@ -53,6 +53,12 @@ void main() {
     expect(AppEnvironment.parse('dev'), AppEnvironment.dev);
   });
 
+  test('모든 환경을 제 이름으로 읽는다', () {
+    for (final e in AppEnvironment.values) {
+      expect(AppEnvironment.parse(e.name), e);
+    }
+  });
+
   // 이전에는 오류 로그만 남기고 local(Stub)로 떴다. 이름을 잘못 적은 빌드(prod 대신 production)가 Stub으로 나갔다.
   test('모르는 환경 이름이면 시작할 때 멈춘다', () {
     expect(() => AppEnvironment.parse('production'), throwsStateError);

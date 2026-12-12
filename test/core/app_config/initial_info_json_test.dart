@@ -59,6 +59,17 @@ void main() {
     );
   });
 
+  test('서비스 중이면 available을 true로 읽는다', () {
+    expect(
+      _parse(_json(serviceStatus: {'available': true})).serviceStatus,
+      const AppServiceStatus(
+        available: true,
+        noticeTitle: '점검 중',
+        noticeContent: '곧 돌아올게요',
+      ),
+    );
+  });
+
   // JSON 숫자는 20.0처럼 소수점을 붙여 올 수 있다.
   test('버전 번호는 실수로 와도 정수로 읽는다', () {
     final json = _json()

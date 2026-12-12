@@ -40,6 +40,10 @@ void main() {
     expect((status as AppUnderMaintenance).notice.noticeTitle, '점검 중');
   });
 
+  test('점검 중이면 강제 업데이트가 필요한 빌드에도 점검 안내', () {
+    expect(_of(_info(available: false), build: 14), isA<AppUnderMaintenance>());
+  });
+
   test('출시 버전 이상이면 쓸 수 있다', () {
     expect(_of(_info(), build: 20), isA<AppAvailable>());
     expect(_of(_info(), build: 21), isA<AppAvailable>());
