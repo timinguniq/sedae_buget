@@ -11,12 +11,13 @@ final _logger = CustomLogger.create(tag: 'api');
 /// - 오류 응답: 상태코드로 [FailureReason]을 정하고, 서버 바디 `{code, message}`의 도메인 코드와 문구만 옮긴다
 ///   (계약 밖 422의 문구는 옮기지 않는다).
 ///   HTTP 상태·전송 오류 코드와 Dio의 개발자용 문구는 여기서 버린다.
-/// - 해석할 수 없는 성공 응답(깨진 JSON·빈 바디·빠진 필드·모르는 값): server.
+/// - 해석할 수 없는 성공 응답(깨진 JSON·최상위 형태가 다른 JSON·빈 바디·빠진 필드·모르는 값): server.
 ///
 /// 요청이 서버에 반영됐을 수 있는지([ErrorResult.mayHaveApplied])도 여기서만 정한다. 호출부(장부)는 이유로
 /// 짐작하지 않고 이 값만 본다.
-/// - 반영됐을 수 있다: 연결한 뒤의 시간 초과, 읽을 수 없는 응답(서버는 처리하고 답했다). 깨진 JSON 본문은 Dio가
-///   상태코드를 남기지 않아 오류 응답이어도 성공 응답과 구별할 수 없으므로, 반영됐을 수 있는 쪽으로 본다.
+/// - 반영됐을 수 있다: 연결한 뒤의 시간 초과, 읽을 수 없는 응답(서버는 처리하고 답했다 — Dio가 본문 해석·형 변환에
+///   실패한 것 포함). 깨진 JSON 본문은 Dio가 상태코드를 남기지 않아 오류 응답이어도 성공 응답과 구별할 수
+///   없으므로, 반영됐을 수 있는 쪽으로 본다.
 /// - 반영되지 않았다: 연결하지 못함(연결 시간 초과 포함), 서버가 오류로 답함(4xx·5xx).
 ///
 /// [recover]가 실패를 값으로 바꾸면(예: 프로필이 아직 없음) 그 값으로 성공한다. null이면 실패 그대로다.
@@ -65,9 +66,12 @@ ErrorResult _failureOf(DioException e) {
         message: status == 422 || message is! String ? '' : message,
         code: body?['code'] as String?,
       );
-    // 응답은 받았지만 본문을 해석할 수 없다(깨진 JSON). 연결 문제가 아니라 서버 쪽이다.
-    // Dio는 본문을 상태코드 검사보다 먼저 해석하고 이 오류에 응답을 남기지 않아, 오류 응답인지 알 수 없다.
-    case DioExceptionType.unknown when e.error is FormatException:
+    // 응답은 받았지만 본문을 해석할 수 없다. 연결 문제가 아니라 서버 쪽이다.
+    // - 깨진 JSON(FormatException): Dio는 본문을 상태코드 검사보다 먼저 해석하고 이 오류에 응답을 남기지 않아,
+    //   오류 응답인지 알 수 없다.
+    // - 최상위 형태가 다른 JSON(객체 자리의 목록 등, TypeError): Dio가 성공 응답의 본문을 명세의 형으로 바꾸다 실패한다.
+    case DioExceptionType.unknown
+        when e.error is FormatException || e.error is TypeError:
       return const ErrorResult(
         reason: FailureReason.server,
         message: '',

@@ -125,6 +125,30 @@ void main() {
     );
   });
 
+  // 이전에는 JSON은 맞지만 최상위 형태가 다른 성공 응답이 Dio의 응답 형 변환에서 TypeError(Dio의 unknown)로
+  // 끝나 offline으로 번역됐다. 화면에 '인터넷에 연결되어 있지 않아요'가 보이고, 장부가 서버에 닿은 변경 뒤에도
+  // 다시 읽지 않았다.
+  test('최상위 형태가 다른 성공 응답은 offline이 아니라 반영됐을 수 있는 server 실패다', () async {
+    final listForObject = await _failure(FakeHttpAdapter.reply(200, '[]'));
+    final objectForList = (await guardApi(
+      () => CategoryApi(fakeDio(FakeHttpAdapter.reply(200, '{}'))).list(),
+    )).failureOrNull!;
+    for (final (name, f) in [
+      ('객체 자리의 목록', listForObject),
+      ('목록 자리의 객체', objectForList),
+    ]) {
+      expect(f.reason, FailureReason.server, reason: name);
+      expect(f.message, isEmpty, reason: name);
+      expect(f.mayHaveApplied, isTrue, reason: name);
+    }
+  });
+
+  test('그 밖의 알 수 없는 전송 오류는 반영되지 않은 offline이다', () async {
+    final f = await _failure(FakeHttpAdapter.fail(DioExceptionType.unknown));
+    expect(f.reason, FailureReason.offline);
+    expect(f.mayHaveApplied, isFalse);
+  });
+
   // 이전에는 오류 바디의 message가 문자열이 아니면 변환이 던져 Result 계약 밖으로 나갔다.
   test('오류 바디의 문구가 문자열이 아니어도 던지지 않고 문구만 비운다', () async {
     final f = await _failure(
