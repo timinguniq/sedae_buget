@@ -118,6 +118,26 @@ void main() {
     expect(find.byType(TransactionEditPage), findsNothing);
   });
 
+  testWidgets('저장 응답을 기다리는 동안 저장 버튼은 꺼져 있다', (tester) async {
+    final server = await pumpEditPage(tester);
+    final reply = server.faults.hold('PUT', '/v1/transactions');
+    VoidCallback? onSave() => tester
+        .widget<FilledButton>(find.byKey(const Key('save-button')))
+        .onPressed;
+    for (final k in ['1', '0', '0', '0']) {
+      await tester.tap(find.text(k));
+      await tester.pump();
+    }
+    expect(onSave(), isNotNull);
+
+    await tester.tap(find.byKey(const Key('save-button')));
+    await tester.pump();
+    expect(onSave(), isNull);
+
+    reply.complete();
+    await tester.settle();
+  });
+
   // 이전에는 작은 화면(360×640)에서 메모 키보드가 올라오면 키패드·저장 버튼이 아래로 넘쳤다(RenderFlex overflow).
   testWidgets('작은 화면에서 키보드가 올라와도 넘치지 않고 저장할 수 있다', (tester) async {
     final server = await pumpEditPage(tester, size: const Size(360, 640));
@@ -209,6 +229,25 @@ void main() {
 
     expect(find.byType(TransactionEditPage), findsNothing);
     expect(find.textContaining('삭제하지 못했어요'), findsNothing);
+  });
+
+  testWidgets('삭제가 실패하면 화면을 닫지 않고 이유를 보여준다', (tester) async {
+    await pumpEditPage(
+      tester,
+      faults: (f) => f.fail('DELETE', '/v1/transactions'),
+      existing: Transaction.create(
+        amount: 1000,
+        base: BudgetCategory.groceries,
+        date: DateTime.now(),
+        type: TransactionType.expense,
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('delete-button')));
+    await tester.settle();
+
+    expect(find.byType(TransactionEditPage), findsOneWidget);
+    expect(find.text('삭제하지 못했어요. 인터넷에 연결되어 있지 않아요'), findsOneWidget);
   });
 
   testWidgets('zero amount is blocked', (tester) async {

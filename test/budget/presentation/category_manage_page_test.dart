@@ -343,7 +343,15 @@ void main() {
     await tester.tap(find.byKey(const Key('category-submit-button')));
     await tester.settle();
 
-    expect(find.text('저장하지 못했어요. 이미 있는 이름입니다: 반려식물'), findsOneWidget);
+    // 스낵바가 아니라 시트 안에 보인다.
+    expect(
+      find.descendant(
+        of: find.byType(CategoryEditSheet),
+        matching: find.text('저장하지 못했어요. 이미 있는 이름입니다: 반려식물'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.byType(CategoryEditSheet), findsOneWidget);
   });
 

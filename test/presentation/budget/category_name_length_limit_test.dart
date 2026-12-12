@@ -33,6 +33,30 @@ void main() {
         _typed('  가나다라마바사아자차'),
       );
     });
+
+    // 꽉 찼는지도 보이는 글자로, 앞뒤 공백을 떼고 센다. UTF-16이나 공백까지 세면 꽉 찬 이름으로 보고 지우기를 막는다.
+    test('${platform.name}: 이모지·앞 공백이 있는 꽉 찬 이름에서도 지울 수 있다', () {
+      debugDefaultTargetPlatformOverride = platform;
+
+      expect(
+        _limit.formatEditUpdate(_typed('🐶' * 10), _typed('🐶' * 9)),
+        _typed('🐶' * 9),
+      );
+      expect(
+        _limit.formatEditUpdate(_typed('  ${'가' * 10}'), _typed('  $_nine')),
+        _typed('  $_nine'),
+      );
+    });
+
+    // 이모지 5개(UTF-16로 10)는 꽉 차지 않았으므로, 넘치는 붙여넣기도 통째로 거절하지 않고 10자까지 남긴다.
+    test('${platform.name}: 이모지 5개 이름에 붙여 넣으면 앞 10자만 남긴다', () {
+      debugDefaultTargetPlatformOverride = platform;
+
+      expect(
+        _limit.formatEditUpdate(_typed('🐶' * 5), _typed('${'🐶' * 5}가나다라마바사')),
+        _typed('${'🐶' * 5}가나다라마'),
+      );
+    });
   }
 
   // Android는 조합을 IME가 맡으므로 조합 중이어도 넘치면 바로 자른다(Flutter 기본).
