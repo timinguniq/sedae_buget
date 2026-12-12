@@ -9,7 +9,7 @@ import 'package:sedae_budget/core/app_config/remote_config.dart';
 import 'package:sedae_budget/entity/entity.dart';
 import 'package:sedae_budget/presentation/page/initial/splash.page.dart';
 import 'package:sedae_budget/presentation/page/login/login.view_model.dart';
-import 'package:sedae_budget/presentation/page/onboarding/onboarding_flow.view_model.dart';
+import 'package:sedae_budget/presentation/page/onboarding/profile.view_model.dart';
 import 'package:sedae_budget/presentation/route/custom_route.dart';
 import 'package:sedae_budget/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';

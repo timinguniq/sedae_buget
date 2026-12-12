@@ -4,8 +4,9 @@ import 'package:sedae_budget/data/data.dart';
 import 'package:sedae_budget/entity/entity.dart';
 import 'package:sedae_budget/presentation/page/budget/budget_home.view_model.dart';
 import 'package:sedae_budget/presentation/page/budget/ledger.view_model.dart';
-import 'package:sedae_budget/presentation/page/compare/compare.view_model.dart';
-import 'package:sedae_budget/presentation/page/onboarding/onboarding_flow.view_model.dart';
+import 'package:sedae_budget/presentation/page/compare/peer_stats.view_model.dart';
+import 'package:sedae_budget/presentation/page/login/session_data.view_model.dart';
+import 'package:sedae_budget/presentation/page/onboarding/profile.view_model.dart';
 
 import '../../helper/fakes.dart';
 
@@ -177,6 +178,26 @@ void main() {
     expect(c.read(peerStatsProvider).isLoading, isTrue);
     expect(c.read(monthOverviewProvider).hasError, isTrue);
     peer.complete();
+  });
+
+  // 다시 읽는 동안 불러오는 중으로 바뀌면 달 화면이 그린 내용이 사라졌다가 다시 그려진다.
+  test('다시 시도하는 동안에도 이달 개요는 앞서 낸 값을 그대로 낸다', () async {
+    final c = await _container([_expense(1200, BudgetCategory.transport)]);
+    await _overview(c);
+
+    c.read(monthScreenRetryProvider.notifier).retry();
+    final retrying = c.read(monthOverviewProvider);
+
+    expect(retrying.isLoading, isTrue);
+    expect(
+      retrying.when(
+        data: (o) => o.month.expense,
+        error: (_, _) => null,
+        loading: () => null,
+      ),
+      1200,
+    );
+    await _overview(c);
   });
 
   group('또래 통계', () {
