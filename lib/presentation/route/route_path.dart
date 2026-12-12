@@ -1,5 +1,5 @@
-part of 'custom_route.dart';
-
+/// 앱의 화면 경로. 화면을 모두 아는 라우터(`custom_route.dart`)와 따로 두어, 경로만 쓰는 곳(닫기 버튼)이
+/// 화면을 import하지 않게 한다. `custom_route.dart`가 다시 내보낸다.
 enum RoutePath {
   /// splash
   splash('/splash'),

@@ -22,7 +22,6 @@ class ScreenHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.icon = Icons.chevron_left,
-    this.closeKey,
     this.titleStyle,
     this.centerTitle = false,
     this.trailing,
@@ -31,9 +30,6 @@ class ScreenHeader extends StatelessWidget {
 
   final String title;
   final IconData icon;
-
-  /// 닫기 버튼의 key(화면 테스트가 찾는 자리).
-  final Key? closeKey;
 
   /// 제목 글꼴. 없으면 800·20(설정·프로필 수정·약관). 색은 언제나 label.normal이다.
   final TextStyle? titleStyle;
@@ -53,7 +49,7 @@ class ScreenHeader extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(22, 4, 22, bottom),
       child: Row(
         children: [
-          ScreenCloseButton(key: closeKey, icon: icon),
+          ScreenCloseButton(icon: icon),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

@@ -60,7 +60,6 @@ class _CategoryManagePageState extends ConsumerState<CategoryManagePage>
           ScreenHeader(
             title: _editing ? '카테고리 편집' : '카테고리 관리',
             icon: _editing ? Icons.close : Icons.chevron_left,
-            closeKey: const Key('category-manage-close'),
             titleStyle: context.typo.heading2W700,
             centerTitle: _editing,
             trailing: _editing
