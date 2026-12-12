@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sedae_budget/core/app_config/initial_info_json.dart';
 import 'package:sedae_budget/entity/entity.dart';
@@ -100,6 +102,19 @@ void main() {
       expect(info.serviceStatus, _maintenance);
     }
     expect(_parse(_json()..['android'] = 'oops').android, isNull);
+  });
+
+  // jsonDecode는 1e400을 Infinity로 읽는다. 이전에는 정수로 바꾸다 예외가 나 값 전체를 버렸다.
+  test('버전 번호가 유한하지 않으면 그 플랫폼 버전만 모른다', () {
+    final infinity = jsonDecode('1e400');
+    for (final field in ['releaseVersion', 'minimumAvailableVersion']) {
+      final info = _parse(
+        _json()..['android'] = {..._androidJson, field: infinity},
+      );
+      expect(info.android, isNull, reason: field);
+      expect(info.ios, _ios);
+      expect(info.serviceStatus, _maintenance);
+    }
   });
 
   test('서비스 상태가 없거나 available이 bool이 아니면 서비스 상태만 모르고 버전은 읽는다', () {

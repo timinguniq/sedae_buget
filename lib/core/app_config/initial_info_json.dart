@@ -9,13 +9,14 @@ AppInitialInfo initialInfoFromJson(Map<String, dynamic> json) => AppInitialInfo(
   serviceStatus: _serviceStatus(json['serviceStatus']),
 );
 
-/// 세 값이 모두 맞아야 읽는다.
+/// 세 값이 모두 맞아야 읽는다. 버전 번호가 유한하지 않으면(1e400 → Infinity) 맞지 않는 것으로 본다.
 AppVersion? _version(Object? json) => switch (json) {
   {
     'releaseVersion': final num release,
     'minimumAvailableVersion': final num minimum,
     'link': final String link,
-  } =>
+  }
+      when release.isFinite && minimum.isFinite =>
     AppVersion(
       releaseVersion: release.toInt(),
       minimumAvailableVersion: minimum.toInt(),
