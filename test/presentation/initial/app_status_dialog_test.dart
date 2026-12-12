@@ -11,12 +11,11 @@ const _version = AppVersion(
   link: 'store-link',
 );
 
-final _maintenance = AppUnderMaintenance(
+const _maintenance = AppUnderMaintenance(
   AppServiceStatus(
     available: false,
     noticeTitle: '점검 중이에요',
     noticeContent: '곧 돌아올게요',
-    expectedTimeToBeAvailable: DateTime(2026, 9, 24, 23),
   ),
 );
 
@@ -83,6 +82,24 @@ void main() {
 
     expect(h.log, ['exit']);
     expect(h.result, isFalse);
+  });
+
+  // 원격 값에 공지 문구가 없으면(빈 문자열로 읽힌다) 빈 대화상자 대신 앱 기본 문구로 안내한다.
+  testWidgets('점검 공지 제목·내용이 비었으면 기본 문구로 안내한다', (t) async {
+    final h = _Harness();
+    await h.open(
+      t,
+      const AppUnderMaintenance(
+        AppServiceStatus(available: false, noticeTitle: '', noticeContent: ''),
+      ),
+    );
+    expect(find.text('서비스 점검 중이에요'), findsOneWidget);
+    expect(find.text('잠시 후 다시 이용해 주세요.'), findsOneWidget);
+
+    await t.tap(find.text('확인'));
+    await t.pumpAndSettle();
+
+    expect(h.log, ['exit']);
   });
 
   // 이전에는 닫기 버튼이 대화상자를 닫은 뒤 한 번 더 pop해서 아래 화면까지 닫았다.

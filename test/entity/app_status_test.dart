@@ -19,7 +19,6 @@ AppInitialInfo _info({bool available = true}) => AppInitialInfo(
     available: available,
     noticeTitle: '점검 중',
     noticeContent: '곧 돌아올게요',
-    expectedTimeToBeAvailable: DateTime(2026, 9, 24, 23, 59, 59),
   ),
 );
 
@@ -62,5 +61,30 @@ void main() {
     final status = _of(_info(), build: 24, isIOS: true) as AppUpdateAvailable;
     expect(status.forced, isTrue);
     expect(status.version.link, 'ios-store');
+  });
+
+  // 원격 값의 일부를 못 읽어도(null) 나머지로 판정한다.
+  test('서비스 상태를 모르면 점검이 아니고, 업데이트는 판정한다', () {
+    final info = _info().copyWith(serviceStatus: null);
+    final status = _of(info, build: 14) as AppUpdateAvailable;
+    expect(status.forced, isTrue);
+    expect(_of(info, build: 20), isA<AppAvailable>());
+  });
+
+  test('이 플랫폼의 버전을 모르면 업데이트를 묻지 않지만 점검은 안내한다', () {
+    expect(
+      _of(_info().copyWith(ios: null), build: 1, isIOS: true),
+      isA<AppAvailable>(),
+    );
+    expect(
+      _of(_info(available: false).copyWith(ios: null), build: 1, isIOS: true),
+      isA<AppUnderMaintenance>(),
+    );
+  });
+
+  test('다른 플랫폼의 버전을 몰라도 이 플랫폼은 판정한다', () {
+    final status = _of(_info().copyWith(ios: null), build: 14);
+    expect((status as AppUpdateAvailable).forced, isTrue);
+    expect(status.version.link, 'android-store');
   });
 }

@@ -1,17 +1,36 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:sedae_budget/core/app_config/initial_info_json.dart';
 import 'package:sedae_budget/entity/entity.dart';
 
 AppInitialInfo _parse(Map<String, dynamic> json) => initialInfoFromJson(json);
 
-/// 원격 설정 `initialInfo` 값(JSON). [expected]는 점검 예정 시각 문자열이다.
-Map<String, dynamic> _json({String expected = '2026-09-24 23:59:59'}) => {
-  'android': {
-    'releaseVersion': 20,
-    'minimumAvailableVersion': 15,
-    'link': 'android-store',
-  },
+const _androidJson = {
+  'releaseVersion': 20,
+  'minimumAvailableVersion': 15,
+  'link': 'android-store',
+};
+
+const _android = AppVersion(
+  releaseVersion: 20,
+  minimumAvailableVersion: 15,
+  link: 'android-store',
+);
+
+const _ios = AppVersion(
+  releaseVersion: 30,
+  minimumAvailableVersion: 25,
+  link: 'ios-store',
+);
+
+const _maintenance = AppServiceStatus(
+  available: false,
+  noticeTitle: '점검 중',
+  noticeContent: '곧 돌아올게요',
+);
+
+/// 원격 설정 `initialInfo` 값(JSON). [serviceStatus]는 서비스 상태 JSON의 키를 덮어쓴다.
+Map<String, dynamic> _json({Map<String, dynamic> serviceStatus = const {}}) => {
+  'android': _androidJson,
   'ios': {
     'releaseVersion': 30,
     'minimumAvailableVersion': 25,
@@ -21,33 +40,19 @@ Map<String, dynamic> _json({String expected = '2026-09-24 23:59:59'}) => {
     'available': false,
     'noticeTitle': '점검 중',
     'noticeContent': '곧 돌아올게요',
-    'expectedTimeToBeAvailable': expected,
+    'expectedTimeToBeAvailable': '2026-09-24 23:59:59',
+    ...serviceStatus,
   },
 };
 
 void main() {
-  setUpAll(initializeDateFormatting);
-
-  test('initialInfo의 모든 필드를 읽는다', () {
+  test('initialInfo의 모든 부분을 읽는다', () {
     expect(
       _parse(_json()),
-      AppInitialInfo(
-        android: const AppVersion(
-          releaseVersion: 20,
-          minimumAvailableVersion: 15,
-          link: 'android-store',
-        ),
-        ios: const AppVersion(
-          releaseVersion: 30,
-          minimumAvailableVersion: 25,
-          link: 'ios-store',
-        ),
-        serviceStatus: AppServiceStatus(
-          available: false,
-          noticeTitle: '점검 중',
-          noticeContent: '곧 돌아올게요',
-          expectedTimeToBeAvailable: DateTime(2026, 9, 24, 23, 59, 59),
-        ),
+      const AppInitialInfo(
+        android: _android,
+        ios: _ios,
+        serviceStatus: _maintenance,
       ),
     );
   });
@@ -60,38 +65,72 @@ void main() {
         'minimumAvailableVersion': 15.0,
         'link': 'android-store',
       };
+    expect(_parse(json).android, _android);
+  });
+
+  // 이전에는 점검 예정 시각이 비었거나 형식이 다르면 전체를 버려 점검·강제 업데이트가 모두 사라졌다.
+  test('점검 예정 시각은 읽지 않는다 — 비었거나 형식이 달라도 나머지를 읽는다', () {
+    for (final expected in ['', '2026/09/24', null]) {
+      final info = _parse(
+        _json(serviceStatus: {'expectedTimeToBeAvailable': expected}),
+      );
+      expect(info.serviceStatus, _maintenance);
+      expect(info.android, _android);
+      expect(info.ios, _ios);
+    }
+  });
+
+  test('ios 부분이 없으면 iOS 버전만 모르고 android·서비스 상태는 읽는다', () {
+    final info = _parse(_json()..remove('ios'));
+    expect(info.ios, isNull);
+    expect(info.android, _android);
+    expect(info.serviceStatus, _maintenance);
+  });
+
+  test('버전 부분의 값이 빠졌거나 타입이 다르면 그 플랫폼 버전만 모른다', () {
+    final broken = <Map<String, dynamic>>[
+      {..._androidJson}..remove('link'),
+      {..._androidJson, 'releaseVersion': '20'},
+      {..._androidJson, 'minimumAvailableVersion': null},
+    ];
+    for (final android in broken) {
+      final info = _parse(_json()..['android'] = android);
+      expect(info.android, isNull, reason: '$android');
+      expect(info.ios, _ios);
+      expect(info.serviceStatus, _maintenance);
+    }
+    expect(_parse(_json()..['android'] = 'oops').android, isNull);
+  });
+
+  test('서비스 상태가 없거나 available이 bool이 아니면 서비스 상태만 모르고 버전은 읽는다', () {
+    final infos = [
+      _parse(_json()..remove('serviceStatus')),
+      _parse(_json()..['serviceStatus'] = []),
+      _parse(_json(serviceStatus: {'available': 'false'})),
+      _parse(_json()..['serviceStatus'] = {'noticeTitle': '점검 중'}),
+    ];
+    for (final info in infos) {
+      expect(info.serviceStatus, isNull);
+      expect(info.android, _android);
+      expect(info.ios, _ios);
+    }
+  });
+
+  // 비어 있으면 안내 화면이 앱 기본 문구를 쓴다.
+  test('공지 제목·내용이 없거나 문자열이 아니면 빈 문자열로 읽는다', () {
+    final json = _json()
+      ..['serviceStatus'] = {'available': false, 'noticeContent': 3};
     expect(
-      _parse(json).android,
-      const AppVersion(
-        releaseVersion: 20,
-        minimumAvailableVersion: 15,
-        link: 'android-store',
+      _parse(json).serviceStatus,
+      const AppServiceStatus(
+        available: false,
+        noticeTitle: '',
+        noticeContent: '',
       ),
     );
   });
 
-  // 12시간제 형식(hh)도 23시는 받아 주지만 12시를 0시로 읽는다. 형식은 24시간제(HH)다.
-  test('점검 예정 시각은 24시간제로 읽는다', () {
-    DateTime read(String s) =>
-        _parse(_json(expected: s)).serviceStatus.expectedTimeToBeAvailable;
-    expect(read('2026-09-24 12:30:00'), DateTime(2026, 9, 24, 12, 30));
-    expect(read('2026-09-24 23:59:59'), DateTime(2026, 9, 24, 23, 59, 59));
-  });
-
-  // 읽는 쪽(FirebaseAppStatusSource)은 던지면 형식이 잘못된 것으로 보고 판정하지 않는다.
-  test('필드가 빠졌거나 날짜 형식이 다르면 던진다', () {
-    expect(() => _parse({..._json(), 'ios': null}), throwsA(isA<TypeError>()));
-    expect(
-      () => _parse(_json(expected: '2026/09/24 23:59:59')),
-      throwsFormatException,
-    );
-    expect(
-      () => _parse(_json(expected: '2026-09-24')),
-      throwsFormatException,
-    ); // 시각이 없다
-    expect(
-      () => _parse(_json(expected: '2026-09-24T23:59:59')),
-      throwsFormatException,
-    ); // ISO 8601
+  test('아무 부분도 없으면 모두 모른다', () {
+    expect(_parse({}), const AppInitialInfo());
   });
 }

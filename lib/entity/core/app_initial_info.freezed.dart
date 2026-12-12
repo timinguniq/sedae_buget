@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppInitialInfo {
 
- AppVersion get android; AppVersion get ios; AppServiceStatus get serviceStatus;
+ AppVersion? get android; AppVersion? get ios; AppServiceStatus? get serviceStatus;
 /// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -45,11 +45,11 @@ abstract mixin class $AppInitialInfoCopyWith<$Res>  {
   factory $AppInitialInfoCopyWith(AppInitialInfo value, $Res Function(AppInitialInfo) _then) = _$AppInitialInfoCopyWithImpl;
 @useResult
 $Res call({
- AppVersion android, AppVersion ios, AppServiceStatus serviceStatus
+ AppVersion? android, AppVersion? ios, AppServiceStatus? serviceStatus
 });
 
 
-$AppVersionCopyWith<$Res> get android;$AppVersionCopyWith<$Res> get ios;$AppServiceStatusCopyWith<$Res> get serviceStatus;
+$AppVersionCopyWith<$Res>? get android;$AppVersionCopyWith<$Res>? get ios;$AppServiceStatusCopyWith<$Res>? get serviceStatus;
 
 }
 /// @nodoc
@@ -62,39 +62,48 @@ class _$AppInitialInfoCopyWithImpl<$Res>
 
 /// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? android = null,Object? ios = null,Object? serviceStatus = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? android = freezed,Object? ios = freezed,Object? serviceStatus = freezed,}) {
   return _then(_self.copyWith(
-android: null == android ? _self.android : android // ignore: cast_nullable_to_non_nullable
-as AppVersion,ios: null == ios ? _self.ios : ios // ignore: cast_nullable_to_non_nullable
-as AppVersion,serviceStatus: null == serviceStatus ? _self.serviceStatus : serviceStatus // ignore: cast_nullable_to_non_nullable
-as AppServiceStatus,
+android: freezed == android ? _self.android : android // ignore: cast_nullable_to_non_nullable
+as AppVersion?,ios: freezed == ios ? _self.ios : ios // ignore: cast_nullable_to_non_nullable
+as AppVersion?,serviceStatus: freezed == serviceStatus ? _self.serviceStatus : serviceStatus // ignore: cast_nullable_to_non_nullable
+as AppServiceStatus?,
   ));
 }
 /// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppVersionCopyWith<$Res> get android {
-  
-  return $AppVersionCopyWith<$Res>(_self.android, (value) {
+$AppVersionCopyWith<$Res>? get android {
+    if (_self.android == null) {
+    return null;
+  }
+
+  return $AppVersionCopyWith<$Res>(_self.android!, (value) {
     return _then(_self.copyWith(android: value));
   });
 }/// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppVersionCopyWith<$Res> get ios {
-  
-  return $AppVersionCopyWith<$Res>(_self.ios, (value) {
+$AppVersionCopyWith<$Res>? get ios {
+    if (_self.ios == null) {
+    return null;
+  }
+
+  return $AppVersionCopyWith<$Res>(_self.ios!, (value) {
     return _then(_self.copyWith(ios: value));
   });
 }/// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppServiceStatusCopyWith<$Res> get serviceStatus {
-  
-  return $AppServiceStatusCopyWith<$Res>(_self.serviceStatus, (value) {
+$AppServiceStatusCopyWith<$Res>? get serviceStatus {
+    if (_self.serviceStatus == null) {
+    return null;
+  }
+
+  return $AppServiceStatusCopyWith<$Res>(_self.serviceStatus!, (value) {
     return _then(_self.copyWith(serviceStatus: value));
   });
 }
@@ -179,7 +188,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AppVersion android,  AppVersion ios,  AppServiceStatus serviceStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AppVersion? android,  AppVersion? ios,  AppServiceStatus? serviceStatus)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppInitialInfo() when $default != null:
 return $default(_that.android,_that.ios,_that.serviceStatus);case _:
@@ -200,7 +209,7 @@ return $default(_that.android,_that.ios,_that.serviceStatus);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AppVersion android,  AppVersion ios,  AppServiceStatus serviceStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AppVersion? android,  AppVersion? ios,  AppServiceStatus? serviceStatus)  $default,) {final _that = this;
 switch (_that) {
 case _AppInitialInfo():
 return $default(_that.android,_that.ios,_that.serviceStatus);case _:
@@ -220,7 +229,7 @@ return $default(_that.android,_that.ios,_that.serviceStatus);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AppVersion android,  AppVersion ios,  AppServiceStatus serviceStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AppVersion? android,  AppVersion? ios,  AppServiceStatus? serviceStatus)?  $default,) {final _that = this;
 switch (_that) {
 case _AppInitialInfo() when $default != null:
 return $default(_that.android,_that.ios,_that.serviceStatus);case _:
@@ -235,12 +244,12 @@ return $default(_that.android,_that.ios,_that.serviceStatus);case _:
 
 
 class _AppInitialInfo implements AppInitialInfo {
-  const _AppInitialInfo({required this.android, required this.ios, required this.serviceStatus});
+  const _AppInitialInfo({this.android, this.ios, this.serviceStatus});
   
 
-@override final  AppVersion android;
-@override final  AppVersion ios;
-@override final  AppServiceStatus serviceStatus;
+@override final  AppVersion? android;
+@override final  AppVersion? ios;
+@override final  AppServiceStatus? serviceStatus;
 
 /// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
@@ -272,11 +281,11 @@ abstract mixin class _$AppInitialInfoCopyWith<$Res> implements $AppInitialInfoCo
   factory _$AppInitialInfoCopyWith(_AppInitialInfo value, $Res Function(_AppInitialInfo) _then) = __$AppInitialInfoCopyWithImpl;
 @override @useResult
 $Res call({
- AppVersion android, AppVersion ios, AppServiceStatus serviceStatus
+ AppVersion? android, AppVersion? ios, AppServiceStatus? serviceStatus
 });
 
 
-@override $AppVersionCopyWith<$Res> get android;@override $AppVersionCopyWith<$Res> get ios;@override $AppServiceStatusCopyWith<$Res> get serviceStatus;
+@override $AppVersionCopyWith<$Res>? get android;@override $AppVersionCopyWith<$Res>? get ios;@override $AppServiceStatusCopyWith<$Res>? get serviceStatus;
 
 }
 /// @nodoc
@@ -289,12 +298,12 @@ class __$AppInitialInfoCopyWithImpl<$Res>
 
 /// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? android = null,Object? ios = null,Object? serviceStatus = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? android = freezed,Object? ios = freezed,Object? serviceStatus = freezed,}) {
   return _then(_AppInitialInfo(
-android: null == android ? _self.android : android // ignore: cast_nullable_to_non_nullable
-as AppVersion,ios: null == ios ? _self.ios : ios // ignore: cast_nullable_to_non_nullable
-as AppVersion,serviceStatus: null == serviceStatus ? _self.serviceStatus : serviceStatus // ignore: cast_nullable_to_non_nullable
-as AppServiceStatus,
+android: freezed == android ? _self.android : android // ignore: cast_nullable_to_non_nullable
+as AppVersion?,ios: freezed == ios ? _self.ios : ios // ignore: cast_nullable_to_non_nullable
+as AppVersion?,serviceStatus: freezed == serviceStatus ? _self.serviceStatus : serviceStatus // ignore: cast_nullable_to_non_nullable
+as AppServiceStatus?,
   ));
 }
 
@@ -302,27 +311,36 @@ as AppServiceStatus,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppVersionCopyWith<$Res> get android {
-  
-  return $AppVersionCopyWith<$Res>(_self.android, (value) {
+$AppVersionCopyWith<$Res>? get android {
+    if (_self.android == null) {
+    return null;
+  }
+
+  return $AppVersionCopyWith<$Res>(_self.android!, (value) {
     return _then(_self.copyWith(android: value));
   });
 }/// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppVersionCopyWith<$Res> get ios {
-  
-  return $AppVersionCopyWith<$Res>(_self.ios, (value) {
+$AppVersionCopyWith<$Res>? get ios {
+    if (_self.ios == null) {
+    return null;
+  }
+
+  return $AppVersionCopyWith<$Res>(_self.ios!, (value) {
     return _then(_self.copyWith(ios: value));
   });
 }/// Create a copy of AppInitialInfo
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppServiceStatusCopyWith<$Res> get serviceStatus {
-  
-  return $AppServiceStatusCopyWith<$Res>(_self.serviceStatus, (value) {
+$AppServiceStatusCopyWith<$Res>? get serviceStatus {
+    if (_self.serviceStatus == null) {
+    return null;
+  }
+
+  return $AppServiceStatusCopyWith<$Res>(_self.serviceStatus!, (value) {
     return _then(_self.copyWith(serviceStatus: value));
   });
 }

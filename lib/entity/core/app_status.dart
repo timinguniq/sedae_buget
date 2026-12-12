@@ -7,17 +7,20 @@ sealed class AppStatus {
   const AppStatus();
 
   /// [info]가 없거나(원격 설정을 못 읽음) [build]를 모르면 쓸 수 있는 것으로 본다.
+  /// 점검을 먼저 보고 업데이트를 본다. 서비스 상태를 모르면 점검이 아니고,
+  /// 이 플랫폼의 버전을 모르면 업데이트를 묻지 않는다.
   static AppStatus of(
     AppInitialInfo? info, {
     required int? build,
     required bool isIOS,
   }) {
     if (info == null) return const AppAvailable();
-    if (!info.serviceStatus.available) {
-      return AppUnderMaintenance(info.serviceStatus);
+    final service = info.serviceStatus;
+    if (service != null && !service.available) {
+      return AppUnderMaintenance(service);
     }
     final version = isIOS ? info.ios : info.android;
-    if (build == null || build >= version.releaseVersion) {
+    if (version == null || build == null || build >= version.releaseVersion) {
       return const AppAvailable();
     }
     return AppUpdateAvailable(

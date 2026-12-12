@@ -25,9 +25,14 @@ Future<bool> showAppStatusDialog(
         context: context,
         barrierColor: Palette.materialScrim13,
         barrierDismissible: false,
+        // 원격 공지 문구가 비었으면 앱 기본 문구로 안내한다.
         builder: (_) => CDialog<bool>(
-          title: notice.noticeTitle,
-          description: notice.noticeContent,
+          title: notice.noticeTitle.isEmpty
+              ? '서비스 점검 중이에요'
+              : notice.noticeTitle,
+          description: notice.noticeContent.isEmpty
+              ? '잠시 후 다시 이용해 주세요.'
+              : notice.noticeContent,
           buttons: [CDialogButton(label: '확인', result: true)],
         ),
       );

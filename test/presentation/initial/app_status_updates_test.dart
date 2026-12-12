@@ -39,13 +39,13 @@ void main() {
     expect(find.byType(MainShell), findsOneWidget);
 
     source.updates.add(
-      AppInitialInfo(
-        android: const AppVersion(
+      const AppInitialInfo(
+        android: AppVersion(
           releaseVersion: 1,
           minimumAvailableVersion: 1,
           link: 'a',
         ),
-        ios: const AppVersion(
+        ios: AppVersion(
           releaseVersion: 1,
           minimumAvailableVersion: 1,
           link: 'i',
@@ -54,7 +54,6 @@ void main() {
           available: false,
           noticeTitle: '점검 중이에요',
           noticeContent: '곧 돌아올게요',
-          expectedTimeToBeAvailable: DateTime(2026, 9, 24, 23),
         ),
       ),
     );
